@@ -24,9 +24,9 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Setup Pages
-        uses: actions/configure-pages@v4
+        uses: actions/configure-pages@v6
       - name: Collect the page and the files it links to
         # Kodi's file manager only sees what index.html links, so the older zips kept for rollback stay out
         run: |
@@ -34,9 +34,9 @@ jobs:
           cp packages/index.html _site/
           grep -o 'href="[^"]*"' packages/index.html | sed 's/^href="//; s/"$//' | while read -r file; do cp "packages/$file" _site/; done
       - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: './_site'
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

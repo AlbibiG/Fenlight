@@ -1,4 +1,8 @@
-﻿[COLOR dodgerblue][B]Version 1.1.31 - 1.1.32[/B][/COLOR]
+﻿[COLOR dodgerblue][B]Version 1.1.33[/B][/COLOR]
+- [FEATURE] Added "Update Channel" to the update settings. Choose Beta to get test versions early, or Stable (default) for finished releases only. Updates, the online changelog and rollback all follow the chosen channel.
+- [BUG] "Check For Updates" now shows an error when the online version can't be read, instead of doing nothing.
+
+[COLOR dodgerblue][B]Version 1.1.31 - 1.1.32[/B][/COLOR]
 - [FEATURE] Added "Test Connection" to the MariaDB settings. Checks the address, API key, database and profile, and says exactly what to fix.
 - [FEATURE] Added "Import Watch History". Copies the watched, in progress, hidden shows and personal lists Fen Light kept on this device (or its copy of Trakt) into MariaDB. Entries already there are kept.
 - [FEATURE] Profile Name now lists the profiles that already have history, or takes a new name.

@@ -86,6 +86,10 @@ def sync_settings(params={}):
 	silent = params.get('silent', 'true') == 'true'
 	insert_list = []
 	insert_list_append = insert_list.append
+	try:
+		from caches.retired_services import retire_settings
+		retire_settings(settings_cache.get_all())
+	except Exception as exc: kodi_utils.logger('retire_settings', severity='high', notify=False, error_message=str(exc))
 	currentsettings = settings_cache.get_all()
 	d_settings = default_settings()
 	defaultsettings_ids = [i['setting_id'] for i in d_settings]
@@ -238,35 +242,30 @@ def choose_watch_history_profile(params):
 	if choice[0] == 'new': return set_string(params)
 	set_setting(params['setting_id'], choice[1])
 
-def _local_watch_history(source):
-	"""What Fen Light keeps on this device: its own watched database, or the copy of Trakt it syncs"""
+def _local_watch_history():
+	"""What Fen Light keeps on this device"""
 	from ast import literal_eval
-	dbcon = connect_database({'fenlight': 'watched_db', 'trakt': 'trakt_db'}[source])
+	dbcon = connect_database('watched_db')
 	history = {'watched': dbcon.execute('SELECT db_type, media_id, season, episode, last_played, title FROM watched').fetchall(),
 			'progress': dbcon.execute('SELECT db_type, media_id, season, episode, resume_point, curr_time, last_played, resume_id, title FROM progress').fetchall(),
 			'hidden': [], 'lists': []}
-	if source == 'fenlight':
-		try: history['hidden'] = literal_eval(dbcon.execute('SELECT status FROM watched_status WHERE db_type = ?', ('hidden_progress_items',)).fetchone()[0]) or []
-		except: pass
-		for name, sort_order, contents in connect_database('personal_lists_db').execute('SELECT name, sort_order, contents FROM personal_lists').fetchall():
-			try: items = literal_eval(contents) or []
-			except: items = []
-			history['lists'].append((name, sort_order or 0, items))
+	try: history['hidden'] = literal_eval(dbcon.execute('SELECT status FROM watched_status WHERE db_type = ?', ('hidden_progress_items',)).fetchone()[0]) or []
+	except: pass
+	for name, sort_order, contents in connect_database('personal_lists_db').execute('SELECT name, sort_order, contents FROM personal_lists').fetchall():
+		try: items = literal_eval(contents) or []
+		except: items = []
+		history['lists'].append((name, sort_order or 0, items))
 	return history
 
 def import_watch_history(params=None):
-	"""Copy the history Fen Light kept on this device, or its copy of Trakt, into the MariaDB database or API"""
+	"""Copy the history Fen Light kept on this device into the MariaDB database or API"""
 	from modules.settings import watched_indicators, watch_history_database_name, watch_history_profile_name
 	mode = watched_indicators()
 	if mode not in (2, 3):
 		return kodi_utils.ok_dialog(heading='Import Watch History', text='Set Watched Status Provider to MariaDB or MariaDB API first, then import into it.')
-	sources = [('fenlight', 'Fen Light on This Device', 'Watched, in progress, hidden shows and personal lists'),
-			('trakt', 'Trakt', 'Watched and in progress, as of the last Trakt sync on this device')]
-	source = kodi_utils.select_dialog(sources, **{'items': json.dumps([{'line1': i[1], 'line2': i[2]} for i in sources]), 'heading': 'Import From', 'multi_line': 'true'})
-	if not source: return
-	history = _local_watch_history(source[0])
+	history = _local_watch_history()
 	if not any(history.values()):
-		return kodi_utils.ok_dialog(heading='Import Watch History', text='There is nothing to import from %s.' % source[1])
+		return kodi_utils.ok_dialog(heading='Import Watch History', text='There is no watch history on this device to import.')
 	summary = '%d watched, %d in progress, %d hidden shows and %d lists' % (len(history['watched']), len(history['progress']), len(history['hidden']), len(history['lists']))
 	if not kodi_utils.confirm_dialog(heading='Import Watch History', ok_label='Import', cancel_label='Cancel', default_control=11,
 			text='Import %s into database [B]%s[/B], profile [B]%s[/B]?[CR]Entries already there are kept.' % (summary, watch_history_database_name(), watch_history_profile_name())):
@@ -303,7 +302,7 @@ def default_settings():
 {'setting_id': 'update.username', 'setting_type': 'string', 'setting_default': 'AlbibiG'},
 {'setting_id': 'update.location', 'setting_type': 'string', 'setting_default': 'Fenlight'},
 #==================== Watched Indicators
-{'setting_id': 'watched_indicators', 'setting_type': 'action', 'setting_default': '0', 'settings_options': {'0': 'Fen Light', '1': 'Trakt', '2': 'MariaDB', '3': 'MariaDB API'}},
+{'setting_id': 'watched_indicators', 'setting_type': 'action', 'setting_default': '0', 'settings_options': {'0': 'Fen Light', '2': 'MariaDB', '3': 'MariaDB API'}},
 #==================== Watch History Database
 {'setting_id': 'watch_history.server_ip', 'setting_type': 'string', 'setting_default': '127.0.0.1'},
 {'setting_id': 'watch_history.port', 'setting_type': 'action', 'setting_default': '3306', 'min_value': '1', 'max_value': '65535'},
@@ -314,9 +313,6 @@ def default_settings():
 {'setting_id': 'watch_history.reconfigure', 'setting_type': 'action', 'setting_default': 'empty_setting'},
 {'setting_id': 'watch_history.api_address', 'setting_type': 'string', 'setting_default': 'https://myapi.example.com'},
 {'setting_id': 'watch_history.api_key', 'setting_type': 'string', 'setting_default': 'empty_setting'},
-#======+============= Trakt Cache
-{'setting_id': 'trakt.sync_interval', 'setting_type': 'action', 'setting_default': '60', 'min_value': '5', 'max_value': '600'},
-{'setting_id': 'trakt.refresh_widgets', 'setting_type': 'boolean', 'setting_default': 'true'},
 #==================== UTC Time Offset
 {'setting_id': 'datetime.offset', 'setting_type': 'action', 'setting_default': '0', 'min_value': '-15', 'max_value': '15'},
 #==================== Downloads
@@ -343,8 +339,6 @@ def default_settings():
 #==================== Sorting - Personal Lists
 {'setting_id': 'sort.progress', 'setting_type': 'action', 'setting_default': '0', 'settings_options': {'0': 'Title', '1': 'Recently Watched'}},
 {'setting_id': 'sort.watched', 'setting_type': 'action', 'setting_default': '0', 'settings_options': {'0': 'Title', '1': 'Recently Watched'}},
-{'setting_id': 'sort.collection', 'setting_type': 'action', 'setting_default': '0', 'settings_options': {'0': 'Title', '1': 'Date Added', '2': 'Release Date'}},
-{'setting_id': 'sort.watchlist', 'setting_type': 'action', 'setting_default': '0', 'settings_options': {'0': 'Title', '1': 'Date Added', '2': 'Release Date'}},
 #==================== Widgets
 {'setting_id': 'widget_refresh_timer', 'setting_type': 'string', 'setting_default': '0'},
 {'setting_id': 'widget_refresh_notification', 'setting_type': 'boolean', 'setting_default': 'true'},
@@ -354,7 +348,7 @@ def default_settings():
 {'setting_id': 'rpdb_enabled', 'setting_type': 'action', 'setting_default': '0', 'settings_options': {'0': 'None', '1': 'Movies', '2': 'TV Shows', '3': 'Both'}},
 #==================== Context Menu
 {'setting_id': 'context_menu.order', 'setting_type': 'string',
-'setting_default': 'extras,options,playback_options,browse_set_season,recommended,more_like_this,in_trakt_list,trakt_manager,personal_manager,tmdb_manager,' \
+'setting_default': 'extras,options,playback_options,browse_set_season,recommended,more_like_this,personal_manager,tmdb_manager,' \
 'favorites_manager,queue,mark_watched,exit,refresh,reload'},
 #==================== General
 {'setting_id': 'paginate.lists', 'setting_type': 'action', 'setting_default': '0', 'settings_options': {'0': 'Off', '1': 'Within Addon Only', '2': 'Widgets Only', '3': 'Both'}},
@@ -367,7 +361,6 @@ def default_settings():
 {'setting_id': 'tv_progress_location', 'setting_type': 'action', 'setting_default': '0', 'settings_options': {'0': 'Watched', '1': 'In Progress', '2': 'Both'}},
 {'setting_id': 'show_specials', 'setting_type': 'boolean', 'setting_default': 'false'},
 {'setting_id': 'default_all_episodes', 'setting_type': 'action', 'setting_default': '0', 'settings_options': {'0': 'Never', '1': 'If Only One Season', '2': 'Always'}},
-{'setting_id': 'show_unaired_watchlist', 'setting_type': 'boolean', 'setting_default': 'true'},
 {'setting_id': 'meta_filter', 'setting_type': 'boolean', 'setting_default': 'false'},
 {'setting_id': 'use_viewtypes', 'setting_type': 'boolean', 'setting_default': 'true'},
 {'setting_id': 'manual_viewtypes', 'setting_type': 'boolean', 'setting_default': 'false'},
@@ -393,15 +386,10 @@ def default_settings():
 {'setting_id': 'nextep.sort_order', 'setting_type': 'action', 'setting_default': '0', 'settings_options': {'0': 'Descending', '1': 'Ascending'}},
 {'setting_id': 'nextep.limit_history', 'setting_type': 'boolean', 'setting_default': 'false'},
 {'setting_id': 'nextep.limit', 'setting_type': 'action', 'setting_default': '20', 'min_value': '1', 'max_value': '200'},
-{'setting_id': 'nextep.include_unwatched', 'setting_type': 'action', 'setting_default': '0', 'settings_options': {'0': 'None', '1': 'Watchlist', '2': 'FenList', '3': 'Both'}},
+{'setting_id': 'nextep.include_unwatched', 'setting_type': 'action', 'setting_default': '0', 'settings_options': {'0': 'None', '2': 'Favorites'}},
 {'setting_id': 'nextep.include_airdate', 'setting_type': 'boolean', 'setting_default': 'false'},
 {'setting_id': 'nextep.airing_today', 'setting_type': 'boolean', 'setting_default': 'false'},
 {'setting_id': 'nextep.include_unaired', 'setting_type': 'boolean', 'setting_default': 'false'},
-#======+============= Trakt Calendar
-{'setting_id': 'trakt.flatten_episodes', 'setting_type': 'boolean', 'setting_default': 'false'},
-{'setting_id': 'trakt.calendar_sort_order', 'setting_type': 'action', 'setting_default': '0', 'settings_options': {'0': 'Descending', '1': 'Ascending'}},
-{'setting_id': 'trakt.calendar_previous_days', 'setting_type': 'action', 'setting_default': '7', 'min_value': '0', 'max_value': '14'},
-{'setting_id': 'trakt.calendar_future_days', 'setting_type': 'action', 'setting_default': '7', 'min_value': '0', 'max_value': '14'},
 
 
 #=====================================================================================#
@@ -410,10 +398,6 @@ def default_settings():
 #==================== External
 {'setting_id': 'provider.external', 'setting_type': 'boolean', 'setting_default': 'false'},
 {'setting_id': 'external_scraper.name', 'setting_type': 'string', 'setting_default': 'empty_setting'},
-#==================== Trakt
-{'setting_id': 'trakt.user', 'setting_type': 'string', 'setting_default': 'empty_setting'},
-{'setting_id': 'trakt.client', 'setting_type': 'string', 'setting_default': 'empty_setting'},
-{'setting_id': 'trakt.secret', 'setting_type': 'string', 'setting_default': 'empty_setting'},
 #==================== TMDb API
 {'setting_id': 'tmdb_api', 'setting_type': 'string', 'setting_default': '7025e94b6ec71625d06ff4d38a9f9727'},
 #==================== TMDb Lists
@@ -423,16 +407,6 @@ def default_settings():
 {'setting_id': 'omdb_api', 'setting_type': 'string', 'setting_default': 'empty_setting'},
 #==================== RPDb
 {'setting_id': 'rpdb_api', 'setting_type': 'string', 'setting_default': 'empty_setting'},
-#==================== Real Debrid
-{'setting_id': 'rd.token', 'setting_type': 'string', 'setting_default': 'empty_setting'},
-{'setting_id': 'rd.enabled', 'setting_type': 'boolean', 'setting_default': 'false'},
-{'setting_id': 'rd.account_id', 'setting_type': 'string', 'setting_default': 'empty_setting'},
-{'setting_id': 'store_resolved_to_cloud.real-debrid', 'setting_type': 'action', 'setting_default': '0', 'settings_options': {'0': 'None', '1': 'All', '2': 'Show Packs Only'}},
-{'setting_id': 'provider.rd_cloud', 'setting_type': 'boolean', 'setting_default': 'false'},
-{'setting_id': 'rd_cloud.title_filter', 'setting_type': 'boolean', 'setting_default': 'true'},
-{'setting_id': 'check.rd_cloud', 'setting_type': 'boolean', 'setting_default': 'false'},
-{'setting_id': 'results.sort_rdcloud_first', 'setting_type': 'boolean', 'setting_default': 'true'},
-{'setting_id': 'rd.priority', 'setting_type': 'action', 'setting_default': '10', 'min_value': '1', 'max_value': '10'},
 #==================== Premiumize
 {'setting_id': 'pm.token', 'setting_type': 'string', 'setting_default': 'empty_setting'},
 {'setting_id': 'pm.enabled', 'setting_type': 'boolean', 'setting_default': 'false'},
@@ -529,7 +503,6 @@ def default_settings():
 {'setting_id': 'provider.easynews_highlight', 'setting_type': 'string', 'setting_default': 'FF00B3B2'},
 {'setting_id': 'provider.debrid_cloud_highlight', 'setting_type': 'string', 'setting_default': 'FF7A01CC'},
 {'setting_id': 'provider.folders_highlight', 'setting_type': 'string', 'setting_default': 'FFB36B00'},
-{'setting_id': 'provider.rd_highlight', 'setting_type': 'string', 'setting_default': 'FF3C9900'},
 {'setting_id': 'provider.pm_highlight', 'setting_type': 'string', 'setting_default': 'FFFF3300'},
 {'setting_id': 'provider.ad_highlight', 'setting_type': 'string', 'setting_default': 'FFE6B800'},
 {'setting_id': 'provider.oc_highlight', 'setting_type': 'string', 'setting_default': 'FF008EB2'},
@@ -578,13 +551,6 @@ def default_settings():
 {'setting_id': 'widget_refresh_timer_name', 'setting_type': 'string', 'setting_default': 'Off'},
 {'setting_id': 'mpaa_region_display_name', 'setting_type': 'string', 'setting_default': 'United States'},
 {'setting_id': 'external_scraper.module', 'setting_type': 'string', 'setting_default': 'empty_setting'},
-{'setting_id': 'trakt.next_daily_clear', 'setting_type': 'string', 'setting_default': '0'},
-{'setting_id': 'trakt.expires', 'setting_type': 'string', 'setting_default': '0'},
-{'setting_id': 'trakt.refresh', 'setting_type': 'string', 'setting_default': '0'},
-{'setting_id': 'trakt.token', 'setting_type': 'string', 'setting_default': '0'},
-{'setting_id': 'rd.client_id', 'setting_type': 'string', 'setting_default': 'empty_setting'},
-{'setting_id': 'rd.refresh', 'setting_type': 'string', 'setting_default': 'empty_setting'},
-{'setting_id': 'rd.secret', 'setting_type': 'string', 'setting_default': 'empty_setting'},
 {'setting_id': 'results.sort_order', 'setting_type': 'string', 'setting_default': '1'},
 {'setting_id': 'folder1.display_name', 'setting_type': 'string', 'setting_default': 'Folder 1'},
 {'setting_id': 'folder1.movies_directory', 'setting_type': 'path', 'setting_default': 'None', 'browse_mode': '0'},
@@ -601,7 +567,7 @@ def default_settings():
 {'setting_id': 'folder5.display_name', 'setting_type': 'string', 'setting_default': 'Folder 5'},
 {'setting_id': 'folder5.movies_directory', 'setting_type': 'path', 'setting_default': 'None', 'browse_mode': '0'},
 {'setting_id': 'folder5.tv_shows_directory', 'setting_type': 'path', 'setting_default': 'None', 'browse_mode': '0'},
-{'setting_id': 'extras.enabled', 'setting_type': 'string', 'setting_default': '2000,2050,2051,2052,2053,2054,2055,2056,2057,2058,2059,2060,2061,2062'},
+{'setting_id': 'extras.enabled', 'setting_type': 'string', 'setting_default': '2000,2050,2051,2052,2053,2055,2056,2057,2059,2060,2061,2062'},
 {'setting_id': 'extras.tvshow.button10', 'setting_type': 'string', 'setting_default': 'tvshow_browse'},
 {'setting_id': 'extras.tvshow.button11', 'setting_type': 'string', 'setting_default': 'show_trailers'},
 {'setting_id': 'extras.tvshow.button12', 'setting_type': 'string', 'setting_default': 'show_keywords'},

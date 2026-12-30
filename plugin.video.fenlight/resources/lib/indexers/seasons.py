@@ -89,9 +89,7 @@ def build_season_list(params):
 	current_date = get_datetime()
 	cm_sort_order = settings.cm_sort_order()
 	rpdb_api_key = settings.rpdb_api_key('tvshow')
-	if watched_indicators == 1:
-		watched_title = 'Trakt' 
-	elif watched_indicators == 0:
+	if watched_indicators == 0:
 		watched_title = 'Fen Light'
 	else:
 		watched_title = 'MariaDB'

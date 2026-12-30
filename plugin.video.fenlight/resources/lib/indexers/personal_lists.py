@@ -10,8 +10,8 @@ from caches.personal_lists_cache import personal_lists_cache
 from indexers.movies import Movies
 from indexers.tvshows import TVShows
 from modules import kodi_utils
-from modules.utils import paginate_list, sort_for_article, get_current_timestamp, format_timestamp
-from modules.settings import paginate, page_limit, utc_offset
+from modules.utils import paginate_list, sort_for_article
+from modules.settings import paginate, page_limit
 # logger = kodi_utils.logger
 
 def get_personal_lists(params):
@@ -170,14 +170,8 @@ def get_personal_list(params):
 	return contents
 
 def make_new_personal_list(params):
-	suggested_list_name, chosen_list = '', []
 	external_creation = params.get('external_creation', 'false') == 'true'
-	if not external_creation and kodi_utils.confirm_dialog(heading='Personal Lists',text='Import a Trakt List to populate this new list?', ok_label='Yes', cancel_label='No'):
-		from apis.trakt_api import get_trakt_list_selection
-		chosen_list = get_trakt_list_selection(['default', 'personal', 'liked'])
-		if chosen_list == None: return None, None
-		suggested_list_name = chosen_list.get('name')
-	list_name = personal_list_name(suggested_list_name)
+	list_name = personal_list_name()
 	if list_name == None: return None, None
 	sort_order = personal_sort_order()
 	if sort_order == None: return None, None
@@ -188,9 +182,6 @@ def make_new_personal_list(params):
 	if not success:
 		kodi_utils.notification('Error Creating List', 3000)
 		return None, None
-	if chosen_list:
-		new_contents = process_trakt_list(chosen_list)
-		result = personal_lists_cache.add_many_list_items(new_contents, list_name)
 	if not external_creation and any([kodi_utils.path_check('get_personal_lists') or kodi_utils.external()]): kodi_utils.kodi_refresh()
 	return list_name, sort_order
 
@@ -206,8 +197,7 @@ def adjust_personal_list_properties(params):
 				('Make Custom Fanart', '', 'make_fanart')]
 	if custom_poster: choices.append(('Delete Custom Poster', '', 'delete_poster'))
 	if custom_fanart: choices.append(('Delete Custom Fanart', '', 'delete_fanart'))
-	choices.extend([('Empty List Contents', 'Delete All Contents of %s' % current_name, 'empty_contents'),
-					('Import Trakt List', 'Import a Trakt List into %s' % current_name, 'import_trakt')])
+	choices.append(('Empty List Contents', 'Delete All Contents of %s' % current_name, 'empty_contents'))
 	list_items = [{'line1': item[0], 'line2': item[1] or item[0]} for item in choices]
 	kwargs = {'items': json.dumps(list_items), 'heading': 'Personal List Properties', 'multi_line': 'true', 'narrow_window': 'true'}
 	action = kodi_utils.select_dialog([i[2] for i in choices], **kwargs)
@@ -240,9 +230,6 @@ def adjust_personal_list_properties(params):
 		params.update({'custom_fanart': None, 'refresh': 'true'})
 	elif action == 'empty_contents':
 		delete_personal_list_contents({'list_name': current_name})
-		params.update({'refresh': 'true'})
-	elif action == 'import_trakt':
-		import_trakt_list({'list_name': current_name, 'sort_order': sort_order})
 		params.update({'refresh': 'true'})
 	personal_lists_cache.update_list_details(current_name, current_sort_order, original_list_name)
 	return adjust_personal_list_properties(params)
@@ -285,52 +272,6 @@ def personal_sort_order():
 	sort_order = kodi_utils.select_dialog([i[1] for i in choices], **kwargs)
 	if sort_order == None: return None
 	return sort_order
-
-def import_trakt_list(params):
-	media_type_check = {'movie': 'movie', 'show': 'tvshow', 'tvshow': 'tvshow'}
-	list_name, sort_order = params['list_name'], params['sort_order']
-	if not list_change_warning(list_name): return
-	from apis.trakt_api import get_trakt_list_selection, trakt_fetch_collection_watchlist, get_trakt_list_contents
-	chosen_list = get_trakt_list_selection(['default', 'personal', 'liked'])
-	if chosen_list == None: return
-	trakt_list_name = chosen_list.get('name')
-	new_contents = process_trakt_list(chosen_list)
-	result = personal_lists_cache.add_many_list_items(new_contents, list_name)
-	if result == 'Success':
-		if kodi_utils.confirm_dialog(heading='Personal Lists', text='Rename List to Match Trakt List Name?', ok_label='Yes', cancel_label='No'):
-			personal_lists_cache.update_list_details(trakt_list_name, sort_order, list_name)
-	kodi_utils.notification(result, 3000)
-
-def process_trakt_list(chosen_list):
-	from apis.trakt_api import trakt_fetch_collection_watchlist, get_trakt_list_contents
-	media_type_check = {'movie': 'movie', 'show': 'tvshow', 'tvshow': 'tvshow'}
-	new_contents = []
-	new_contents_append = new_contents.append
-	current_time = get_current_timestamp()
-	trakt_list_type, trakt_list_name = chosen_list.get('list_type'), chosen_list.get('name')
-	if trakt_list_type in ('collection', 'watchlist'):
-		trakt_media_type = chosen_list.get('media_type')
-		result = trakt_fetch_collection_watchlist(trakt_list_type, trakt_media_type)
-		try: result.sort(key=lambda k: (k['collected_at']))
-		except: pass
-	else:
-		result = get_trakt_list_contents(trakt_list_type, chosen_list.get('user'), chosen_list.get('slug'), trakt_list_type == 'my_lists')
-		try: result.sort(key=lambda k: (k['order']))
-		except: pass
-	for count, item in enumerate(result):
-		try:
-			media_type = item.get('type') or media_type_check[trakt_media_type]
-			if trakt_list_type in ('my_lists', 'liked_lists') and item['type'] not in ('movie', 'show'): continue
-			media_id = item['media_ids']['tmdb']
-			if media_id in (None, 'None', ''): continue
-			title = item['title']
-			try: release_date = item['released'].split('T')[0]
-			except: release_date = item['released']
-			date_added = format_timestamp(current_time + count, utc_offset())
-			new_contents_append({'media_id': str(media_id), 'title': title, 'type': media_type_check[media_type],
-								'release_date': release_date, 'date_added': str(date_added)})
-		except: continue
-	return new_contents
 
 def list_change_warning(list_name, text='[B]CAUTION!!![/B][CR][CR]This will change the contents of [B]%s[/B]. Continue?'):
 	return kodi_utils.confirm_dialog(heading='Personal Lists', text=text % list_name, ok_label='Yes', cancel_label='No')

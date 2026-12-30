@@ -113,11 +113,6 @@ def _tvshow_meta(tmdb_id):
 	return metadata.tvshow_meta('tmdb_id', tmdb_id, settings.tmdb_api_key(), settings.mpaa_region(), get_datetime())
 
 
-def _trakt_meta(media_type, media_ids):
-	meta_function = metadata.movie_meta if media_type == 'movie' else metadata.tvshow_meta
-	return meta_function('trakt_dict', media_ids, settings.tmdb_api_key(), settings.mpaa_region(), get_datetime())
-
-
 def _show_entries(tmdb_id):
 	meta = _tvshow_meta(tmdb_id)
 	if not meta or meta.get('blank_entry'): return []
@@ -133,25 +128,7 @@ def _season_entries(tmdb_id, season):
 def _items_to_entries(items, source):
 	entries = []
 	for item in items:
-		if source == 'trakt':
-			item_type = item.get('type')
-			media_ids = item.get('media_ids') or {}
-			if item_type == 'movie':
-				meta = _trakt_meta('movie', media_ids)
-				if meta and not meta.get('blank_entry'):
-					entries.append(_entry('movie', meta['tmdb_id'], item.get('title') or meta.get('title')))
-			elif item_type == 'show':
-				meta = _trakt_meta('tvshow', media_ids)
-				if meta and not meta.get('blank_entry'): entries.extend(_aired_episode_entries(meta))
-			elif item_type == 'season':
-				tmdb_id, season = item.get('tmdb_id'), item.get('season')
-				if tmdb_id is not None and season is not None: entries.extend(_season_entries(tmdb_id, season))
-			elif item_type == 'episode':
-				season, episode = item.get('season'), item.get('episode')
-				meta = _trakt_meta('tvshow', media_ids)
-				if meta and not meta.get('blank_entry') and season is not None and episode is not None:
-					entries.append(_entry('episode', meta['tmdb_id'], item.get('title') or meta.get('title'), season, episode))
-		elif source == 'personal':
+		if source == 'personal':
 			media_type, tmdb_id = item.get('type'), item.get('media_id')
 			if media_type == 'movie' and tmdb_id:
 				entries.append(_entry('movie', tmdb_id, item.get('title') or 'Movie'))
@@ -212,11 +189,7 @@ def add(params):
 def add_list(params):
 	source = params.get('source')
 	try:
-		if source == 'trakt':
-			from apis.trakt_api import get_trakt_list_contents
-			list_type, user, slug = params['list_type'], params['user'], params['slug']
-			items = get_trakt_list_contents(list_type, user, slug, list_type == 'my_lists')
-		elif source == 'personal':
+		if source == 'personal':
 			from indexers.personal_lists import get_personal_list
 			items = get_personal_list({'list_name': params['list_name'], 'sort_order': params.get('sort_order', '0')})
 		elif source == 'tmdb':

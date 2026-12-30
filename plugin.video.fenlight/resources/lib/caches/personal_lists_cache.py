@@ -3,7 +3,7 @@ from modules.settings import watched_indicators
 from modules.kodi_utils import logger
 
 def get_database(watched_indicator=None):
-	conn_db = connect_database({0: 'personal_lists_db', 1: 'trakt_db', 2: 'mariadb', 3: 'mariadb_api'}[watched_indicator])
+	conn_db = connect_database({0: 'personal_lists_db', 2: 'mariadb', 3: 'mariadb_api'}[watched_indicator])
 	if conn_db: return conn_db
 	else: raise Exception('Failed to connect to database.')
 

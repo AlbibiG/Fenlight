@@ -13,10 +13,6 @@ class TVShows:
 	'tmdb_anime_providers')
 	personal = {'in_progress_tvshows': ('modules.watched_status', 'get_in_progress_tvshows'), 'favorites_tvshows': ('modules.favorites', 'get_favorites'),
 	'watched_tvshows': ('modules.watched_status', 'get_watched_items')}
-	trakt_main = ('trakt_tv_trending', 'trakt_tv_trending_recent', 'trakt_tv_most_watched', 'trakt_tv_most_favorited',
-	'trakt_anime_trending', 'trakt_anime_trending_recent', 'trakt_anime_most_watched', 'trakt_anime_most_favorited')
-	trakt_special = ('trakt_tv_certifications', 'trakt_anime_certifications')
-	trakt_personal = ('trakt_collection', 'trakt_watchlist', 'trakt_collection_lists', 'trakt_watchlist_lists', 'trakt_favorites')
 	
 	def __init__(self, params):
 		self.params = params
@@ -61,38 +57,6 @@ class TVShows:
 				self.list = [i['media_id'] for i in data]
 				if total_pages > 2: self.total_pages = total_pages
 				if total_pages > page_no: self.new_page = {'new_page': str(page_no + 1), 'paginate_start': self.paginate_start}
-			elif self.action in self.trakt_main:
-				self.id_type = 'trakt_dict'
-				data = function(page_no)
-				try: self.list = [i['show']['ids'] for i in data]
-				except: self.list = [i['ids'] for i in data]
-				if not is_random and self.action != 'trakt_recommendations': self.new_page = {'new_page': str(page_no + 1)}
-			elif self.action in self.trakt_special:
-				key_id = self.params_get('key_id', None)
-				if not key_id: return
-				self.id_type = 'trakt_dict'
-				data = function(key_id, page_no)
-				self.list = [i['show']['ids'] for i in data]
-				if not is_random: self.new_page = {'new_page': str(page_no + 1), 'key_id': key_id}
-			elif self.action in self.trakt_personal:
-				self.id_type = 'trakt_dict'
-				data = function('shows', page_no)
-				if self.action in ('trakt_collection_lists', 'trakt_watchlist_lists', 'trakt_favorites'): total_pages = 1
-				else: data, total_pages = self.paginate_list(data, page_no)
-				self.list = [i['media_ids'] for i in data]
-				if total_pages > 2: self.total_pages = total_pages
-				try:
-					if total_pages > page_no: self.new_page = {'new_page': str(page_no + 1), 'paginate_start': self.paginate_start}
-				except: pass
-			elif self.action == 'trakt_recommendations':
-				self.id_type = 'trakt_dict'
-				data = function('shows')
-				data, total_pages = self.paginate_list(data, page_no)
-				self.list = [i['ids'] for i in data]
-				if total_pages > 2: self.total_pages = total_pages
-				try:
-					if total_pages > page_no: self.new_page = {'new_page': str(page_no + 1), 'paginate_start': self.paginate_start}
-				except: pass
 			elif self.action == 'tmdb_tv_discover':
 				url = self.params_get('url')
 				data = function(url, page_no)
@@ -154,7 +118,6 @@ class TVShows:
 			browse_more_like_this_params = self.build_url({'mode': 'build_tvshow_list', 'action': 'imdb_more_like_this', 'key_id': imdb_id, 'is_external': self.is_external,
 											'name': 'More Like This based on %s' % title, 'is_external': self.is_external})
 			
-			trakt_manager_params = self.build_url({'mode': 'trakt_manager_choice', 'tmdb_id': tmdb_id, 'imdb_id': imdb_id, 'tvdb_id': tvdb_id, 'media_type': 'tvshow', 'icon': poster})
 			personal_manager_params = self.build_url({'mode': 'personallists_manager_choice', 'list_type': 'tvshow', 'tmdb_id': tmdb_id, 'title': title,
 											'premiered': premiered, 'current_time': self.current_time, 'icon': poster})
 			tmdb_manager_params = self.build_url({'mode': 'tmdblists_manager_choice', 'media_type': 'tv', 'tmdb_id': tmdb_id, 'icon': poster})
@@ -174,9 +137,6 @@ class TVShows:
 			cm_append(['queue', queue_action])
 			if tmdb_id and settings.recommended_service() == 0: cm_append(['recommended', ('[B]Browse Recommended[/B]', self.window_command % browse_recommended_params)])
 			if imdb_id and settings.recommended_service() == 1: cm_append(['more_like_this', ('[B]Browse More Like This[/B]', self.window_command % browse_more_like_this_params)])
-			if imdb_id and settings.trakt_user_active(): cm_append(['in_trakt_list', ('[B]In Trakt Lists[/B]', self.window_command % \
-							self.build_url({'mode': 'trakt.list.in_trakt_lists', 'media_type': 'tvshow', 'imdb_id': imdb_id, 'category_name': '%s In Trakt Lists' % title}))])
-			if settings.trakt_user_active(): cm_append(['trakt_manager', ('[B]Trakt Lists Manager[/B]', 'RunPlugin(%s)' % trakt_manager_params)])
 			cm_append(['personal_manager', ('[B]Personal Lists Manager[/B]', 'RunPlugin(%s)' % personal_manager_params)])
 			if settings.tmdblist_user_active(): cm_append(['tmdb_manager', ('[B]TMDb Lists Manager[/B]', 'RunPlugin(%s)' % tmdb_manager_params)])
 			cm_append(['favorites_manager', ('[B]Favorites Manager[/B]', 'RunPlugin(%s)' % favorites_manager_params)])
@@ -219,7 +179,6 @@ class TVShows:
 				'fenlight.options_params': options_params,
 				'fenlight.browse_recommended_params': browse_recommended_params if tmdb_id and settings.recommended_service() == 0 else '',
 				'fenlight.browse_more_like_this_params': browse_more_like_this_params if imdb_id and settings.recommended_service() == 1 else '',
-				'fenlight.trakt_manager_params': trakt_manager_params if settings.trakt_user_active() else '',
 				'fenlight.personal_manager_params': personal_manager_params,
 				'fenlight.tmdb_manager_params': tmdb_manager_params if settings.tmdblist_user_active() else '',
 				'fenlight.favorites_manager_params': favorites_manager_params
@@ -238,9 +197,7 @@ class TVShows:
 		self.cm_sort_order = settings.cm_sort_order()
 		self.is_folder = False if self.open_extras else True
 		self.watched_indicators = settings.watched_indicators()
-		if self.watched_indicators == 1:
-			self.watched_title = 'Trakt' 
-		elif self.watched_indicators == 0:
+		if self.watched_indicators == 0:
 			self.watched_title = 'Fen Light'
 		else:
 			self.watched_title = 'MariaDB'

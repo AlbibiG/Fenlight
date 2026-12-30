@@ -2,12 +2,12 @@
 from threading import Thread
 from datetime import datetime, timedelta
 from windows.base_window import BaseDialog, window_manager, window_player
-from apis import tmdb_api, imdb_api, omdb_api, trakt_api
+from apis import tmdb_api, imdb_api, omdb_api
 from indexers import dialogs, people
 from indexers.images import Images
 from modules import kodi_utils, settings, watched_status
 from modules.sources import Sources
-from modules.utils import change_image_resolution, adjust_premiered_date, get_datetime, make_thread_list_enumerate, batch_replace, get_current_timestamp
+from modules.utils import change_image_resolution, adjust_premiered_date, get_datetime, make_thread_list_enumerate, get_current_timestamp
 from modules.meta_lists import networks, movie_genres, tvshow_genres
 from modules.metadata import movieset_meta, episodes_meta, movie_meta, tvshow_meta
 from modules.episode_tools import EpisodeTools
@@ -15,8 +15,8 @@ from modules.episode_tools import EpisodeTools
 
 class Extras(BaseDialog):
 	button_ids = (10, 11, 12, 13, 14, 15, 16, 17, 50)
-	plot_id, cast_id, recommended_id, more_like_this_id, reviews_id, comments_id, trivia_id = 2000, 2050, 2051, 2052, 2053, 2054, 2055
-	blunders_id, parentsguide_id, in_lists_id, videos_id, year_id, genres_id, networks_id, collection_id = 2056, 2057, 2058, 2059, 2060, 2061, 2062, 2063
+	plot_id, cast_id, recommended_id, more_like_this_id, reviews_id, trivia_id = 2000, 2050, 2051, 2052, 2053, 2055
+	blunders_id, parentsguide_id, videos_id, year_id, genres_id, networks_id, collection_id = 2056, 2057, 2059, 2060, 2061, 2062, 2063
 	parentsguide_icons = {'Sex & Nudity': kodi_utils.get_icon('sex_nudity'), 'Violence & Gore': kodi_utils.get_icon('genre_war'), 'Profanity': kodi_utils.get_icon('bad_language'),
 							'Alcohol, Drugs & Smoking': kodi_utils.get_icon('drugs_alcohol'), 'Frightening & Intense Scenes': kodi_utils.get_icon('genre_horror')}
 	def __init__(self, *args, **kwargs):
@@ -24,15 +24,14 @@ class Extras(BaseDialog):
 		self.control_id = None
 	
 		self.items_list_ids = (Extras.recommended_id, Extras.more_like_this_id, Extras.year_id, Extras.genres_id, Extras.networks_id, Extras.collection_id)
-		self.text_list_ids = (Extras.reviews_id, Extras.trivia_id, Extras.blunders_id, Extras.parentsguide_id, Extras.comments_id)
-		self.open_folder_list_ids = (Extras.in_lists_id,)
+		self.text_list_ids = (Extras.reviews_id, Extras.trivia_id, Extras.blunders_id, Extras.parentsguide_id)
 		self.empty_poster = kodi_utils.get_icon('box_office')
 		self.addon_fanart = kodi_utils.addon_fanart()
 		self.button_label_values = kodi_utils.extras_button_label_values()
 		self.set_starting_constants(kwargs)
 		self.set_properties()
 		self.tasks = (self.set_artwork, self.set_infoline1, self.set_infoline2, self.make_ratings, self.make_cast, self.make_recommended,
-					self.make_more_like_this, self.make_reviews, self.make_comments, self.make_in_lists, self.make_trivia, self.make_blunders, self.make_parentsguide,
+					self.make_more_like_this, self.make_reviews, self.make_trivia, self.make_blunders, self.make_parentsguide,
 					self.make_videos, self.make_year, self.make_genres, self.make_network, self.make_collection)
 
 	def onInit(self):
@@ -70,17 +69,6 @@ class Extras(BaseDialog):
 			if focus_id == Extras.cast_id:
 				person_name = self.get_listitem(focus_id).getProperty(self.item_action_dict[focus_id])
 				return people.person_search(person_name)
-			elif focus_id == Extras.in_lists_id:
-				kodi_utils.show_busy_dialog()
-				try:
-					list_item, position = self.get_listitem(focus_id), self.get_position(focus_id)
-					chosen = self.get_attribute(self, list_item.getProperty(self.item_action_dict[focus_id]))[self.get_position(focus_id)]
-					user, list_slug = chosen['user']['ids']['slug'], chosen['ids']['slug']
-					function, new_value = (trakt_api.trakt_like_a_list, 'true') if list_item.getProperty('liked_status') == 'false' else (trakt_api.trakt_unlike_a_list, 'false')
-					new_value = 'true' if list_item.getProperty('liked_status') == 'false' else 'false'
-					if function({'user': user, 'list_slug': list_slug, 'refresh': 'false'}): list_item.setProperty('liked_status', new_value)
-				except: return self.notification('Error with Trakt List')
-				kodi_utils.hide_busy_dialog()
 			else: return
 		if not self.control_id: return
 		if action in self.selection_actions:
@@ -103,17 +91,6 @@ class Extras(BaseDialog):
 			elif self.control_id in self.text_list_ids:
 				if self.control_id == Extras.parentsguide_id: return self.show_text_media(text=chosen_var)
 				else: return self.select_item(self.control_id, self.show_text_media(text=self.get_attribute(self, chosen_var), current_index=position))
-			elif self.control_id in self.open_folder_list_ids:
-				try: chosen_var = self.get_listitem(self.control_id).getProperty(self.item_action_dict[self.control_id])
-				except: return
-				if not chosen_var: return
-				try:
-					self.close_all()
-					chosen = self.get_attribute(self, chosen_var)[position]
-					list_name, user, slug = chosen['name'], chosen['user']['ids']['slug'], chosen['ids']['slug']
-					self.selected = self.folder_runner({'mode': 'trakt.list.build_trakt_list', 'user': user, 'slug': slug, 'list_type': 'user_lists', 'list_name': list_name})
-					self.close()
-				except: return
 			else: return
 
 	def make_ratings(self, win_prop=4000):
@@ -209,54 +186,6 @@ class Extras(BaseDialog):
 			self.setProperty('imdb_reviews.number', 'x%s' % len(item_list))
 			self.item_action_dict[Extras.reviews_id] = 'content_list'
 			self.add_items(Extras.reviews_id, item_list)
-		except: pass
-
-	def make_comments(self):
-		if not Extras.comments_id in self.enabled_lists: return
-		def builder():
-			for item in self.all_comments:
-				try:
-					listitem = self.make_listitem()
-					listitem.setProperty('text', item)
-					listitem.setProperty('content_list', 'all_comments')
-					yield listitem
-				except: pass
-		try:
-			self.all_comments = trakt_api.trakt_comments(self.media_type, self.imdb_id)
-			item_list = list(builder())
-			self.setProperty('trakt_comments.number', 'x%s' % len(item_list))
-			self.item_action_dict[Extras.comments_id] = 'content_list'
-			self.add_items(Extras.comments_id, item_list)
-		except: pass
-
-	def make_in_lists(self):
-		if not Extras.in_lists_id in self.enabled_lists: return
-		def builder():
-			for count, item in enumerate(self.all_in_lists, 1):
-				try:
-					listitem = self.make_listitem()
-					compare = (item['ids']['slug'], item['user']['ids']['slug'])
-					if compare in liked_lists: liked = 'true'
-					else: liked = 'false'
-					likes = item.get('likes', '')
-					likes_insert = '[CR]%s %s' % (likes, 'Likes' if likes > 1 else 'Like') if likes else '' 
-					listitem.setProperty('name', template % (count, batch_replace(item['name'].upper(), replacements), likes_insert, item['user']['ids']['slug'], item['item_count']))
-					listitem.setProperty('content_list', 'all_in_lists')
-					listitem.setProperty('thumbnail', icon)
-					listitem.setProperty('liked_status', liked)
-					yield listitem
-				except: pass
-		try:
-			icon = kodi_utils.get_icon('trakt')
-			liked_lists = trakt_api.trakt_get_lists('liked_lists')
-			try: liked_lists = [(i['list']['ids']['slug'], i['list']['user']['ids']['slug']) for i in liked_lists]
-			except: liked_lists = []
-			template, replacements = '%02d.[CR][B]%s[/B]%s[CR][CR]by %s[CR](x%02d)', (('-', ' '), ('_', ' '), ('.', ' '))
-			self.all_in_lists = trakt_api.trakt_lists_with_media(self.media_type, self.imdb_id)
-			item_list = list(builder())
-			self.setProperty('trakt_in_lists.number', 'x%s' % len(item_list))
-			self.item_action_dict[Extras.in_lists_id] = 'content_list'
-			self.add_items(Extras.in_lists_id, item_list)
 		except: pass
 
 	def make_trivia(self):
@@ -601,17 +530,6 @@ class Extras(BaseDialog):
 		mode = 'build_movie_list' if self.media_type == 'movie' else 'build_tvshow_list'
 		self.selected = self.folder_runner({'mode': mode, 'action': 'imdb_more_like_this', 'key_id': self.imdb_id, 'name': 'More Like This based on %s' % self.title})
 		self.close()
-
-	def show_in_trakt_lists(self):
-		self.close_all()
-		media_type = 'movies' if self.media_type == 'movie' else 'shows'
-		self.selected = self.folder_runner({'mode': 'trakt.list.in_trakt_lists', 'media_type': media_type,
-											'imdb_id': self.imdb_id, 'category_name': '%s In Trakt Lists' % self.title})
-		self.close()
-
-	def show_trakt_manager(self):
-		return dialogs.trakt_manager_choice({'tmdb_id': self.tmdb_id, 'imdb_id': self.imdb_id, 'tvdb_id': self.meta_get('tvdb_id', 'None'),
-											'media_type': self.media_type, 'icon': self.poster})
 
 	def show_personallists_manager(self):
 		return dialogs.personallists_manager_choice({'list_type': self.media_type, 'tmdb_id': self.tmdb_id, 'title': self.title,

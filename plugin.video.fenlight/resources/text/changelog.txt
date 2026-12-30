@@ -1,4 +1,4 @@
-﻿[COLOR dodgerblue][B]Version 1.1.34~beta1[/B][/COLOR]
+﻿[COLOR dodgerblue][B]Version 1.2.0[/B][/COLOR]
 - [REMOVED] Trakt and Real-Debrid are no longer supported and have been removed completely, including their settings, menus, scrapers and saved logins.
 - [CODE] If Trakt was your Watched Status Provider, the watched items, resume points and hidden shows from its last sync are copied into Fen Light's own history on the first start, and the provider changes to Fen Light.
 - [CODE] Lists that came from Trakt are gone: Trending, Most Watched, Most Favorited, Top 10 Box Office, TV and Anime Certifications, the Trakt Calendar, and Comments and In Trakt Lists in Extras. Saved menus and shortcut folders hide them by themselves.

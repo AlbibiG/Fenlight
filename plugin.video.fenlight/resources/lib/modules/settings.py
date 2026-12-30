@@ -131,12 +131,25 @@ def auto_nextep_settings(play_type):
 	play_type = 'autoplay' if play_type == 'autoplay_nextep' else 'autoscrape'
 	window_percentage = 100 - int(get_setting('fenlight.%s_next_window_percentage' % play_type, '95'))
 	use_chapters = get_setting('fenlight.%s_use_chapters' % play_type, 'true') == 'true'
+	use_credits = use_credits_timing(play_type)
 	scraper_time = int(get_setting('fenlight.results.timeout', '60')) + 20
 	if play_type == 'autoplay':
 		alert_method = int(get_setting('fenlight.autoplay_alert_method', '0'))
 		default_action = {'0': 'play', '1': 'cancel', '2': 'pause'}[get_setting('fenlight.autoplay_default_action', '1')]
 	else: alert_method, default_action = '', ''
-	return {'scraper_time': scraper_time, 'window_percentage': window_percentage, 'alert_method': alert_method, 'default_action': default_action, 'use_chapters': use_chapters}
+	return {'scraper_time': scraper_time, 'window_percentage': window_percentage, 'alert_method': alert_method, 'default_action': default_action,
+			'use_chapters': use_chapters, 'use_credits': use_credits}
+
+def use_credits_timing(play_type):
+	return get_setting('fenlight.%s_use_credits' % play_type.replace('_nextep', ''), 'true') == 'true'
+
+def skip_intro():
+	# 0: off, 1: show a button, 2: automatic
+	return int(get_setting('fenlight.skip_intro', '1'))
+
+def still_watching_episodes():
+	# 0: never ask
+	return int(get_setting('fenlight.still_watching', '4'))
 
 def filter_status(filter_type):
 	return int(get_setting('fenlight.filter.%s' % filter_type, '0'))

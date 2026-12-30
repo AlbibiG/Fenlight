@@ -85,6 +85,10 @@ def translatePath(_path):
 def kodi_monitor():
 	return xbmc.Monitor()
 
+def idle_time():
+	"""Seconds since the last user input"""
+	return xbmc.getGlobalIdleTime()
+
 def kodi_player():
 	return xbmc.Player()
 

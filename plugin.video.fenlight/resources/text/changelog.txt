@@ -1,4 +1,11 @@
-﻿[COLOR dodgerblue][B]Version 1.2.0[/B][/COLOR]
+﻿[COLOR dodgerblue][B]Version 1.2.1~beta1[/B][/COLOR]
+- [FEATURE] Added "Skip Intro" for episodes. Shows a button when the intro starts, or skips it automatically. Can be turned off.
+- [FEATURE] The Next Episode alert can now appear when the credits start. Chapters or the percentage of playback are used when the credits time isn't known.
+- [FEATURE] Added "Ask If Still Watching". After 4 episodes in a row without touching the remote, Fen Light asks before playing another. Change the number, or set it to 0 to never ask.
+- [CODE] Intro and credits times come from IntroDB and TheIntroDB. Only the show, season and episode are sent. No account is needed, and not every episode is covered.
+- [BUG] Fixed the Next Episode window failing to open for movies in the playback queue.
+
+[COLOR dodgerblue][B]Version 1.2.0[/B][/COLOR]
 - [REMOVED] Trakt and Real-Debrid are no longer supported and have been removed completely, including their settings, menus, scrapers and saved logins.
 - [CODE] If Trakt was your Watched Status Provider, the watched items, resume points and hidden shows from its last sync are copied into Fen Light's own history on the first start, and the provider changes to Fen Light.
 - [CODE] Lists that came from Trakt are gone: Trending, Most Watched, Most Favorited, Top 10 Box Office, TV and Anime Certifications, the Trakt Calendar, and Comments and In Trakt Lists in Extras. Saved menus and shortcut folders hide them by themselves.

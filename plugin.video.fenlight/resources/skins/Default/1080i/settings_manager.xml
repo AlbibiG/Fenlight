@@ -2306,6 +2306,15 @@
                       <item>
                           <visible>Container(2000).HasFocus(70)</visible>
                           <visible>String.IsEqual(Window(10000).Property(fenlight.auto_play_episode),true) + String.IsEqual(Window(10000).Property(fenlight.autoplay_next_episode),true)</visible>
+                          <property name="setting_label">    - Show Alert When Credits Start</property>
+                          <property name="setting_type">boolean</property>
+                          <property name="setting_value">$INFO[Window(10000).Property(fenlight.autoplay_use_credits)]</property>
+                          <property name="setting_description">Enable this and Fen Light will look up online when the credits start, and show the Next Episode alert then. If nothing is found, Chapter information or the percentage of playback is used instead. Only the show, season and episode are sent, to IntroDB and TheIntroDB</property>
+                          <onclick>RunPlugin(plugin://plugin.video.fenlight/?mode=settings_manager.set_boolean&amp;setting_id=autoplay_use_credits)</onclick>
+                      </item>
+                      <item>
+                          <visible>Container(2000).HasFocus(70)</visible>
+                          <visible>String.IsEqual(Window(10000).Property(fenlight.auto_play_episode),true) + String.IsEqual(Window(10000).Property(fenlight.autoplay_next_episode),true)</visible>
                           <property name="setting_label">    - Use Chapter Info For Alert When Available</property>
                           <property name="setting_type">boolean</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.autoplay_use_chapters)]</property>
@@ -2333,11 +2342,36 @@
                       <item>
                           <visible>Container(2000).HasFocus(70)</visible>
                           <visible>String.IsEqual(Window(10000).Property(fenlight.auto_play_episode),false) + String.IsEqual(Window(10000).Property(fenlight.autoscrape_next_episode),true)</visible>
+                          <property name="setting_label">    - Show Alert When Credits Start</property>
+                          <property name="setting_type">boolean</property>
+                          <property name="setting_value">$INFO[Window(10000).Property(fenlight.autoscrape_use_credits)]</property>
+                          <property name="setting_description">Enable this and Fen Light will look up online when the credits start, and show the Next Episode alert then. If nothing is found, Chapter information or the percentage of playback is used instead. Only the show, season and episode are sent, to IntroDB and TheIntroDB</property>
+                          <onclick>RunPlugin(plugin://plugin.video.fenlight/?mode=settings_manager.set_boolean&amp;setting_id=autoscrape_use_credits)</onclick>
+                      </item>
+                      <item>
+                          <visible>Container(2000).HasFocus(70)</visible>
+                          <visible>String.IsEqual(Window(10000).Property(fenlight.auto_play_episode),false) + String.IsEqual(Window(10000).Property(fenlight.autoscrape_next_episode),true)</visible>
                           <property name="setting_label">    - Use Chapter Info For Alert When Available</property>
                           <property name="setting_type">boolean</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.autoscrape_use_chapters)]</property>
                           <property name="setting_description">Enable this and Fen Light will attempt to use video file Chapter information to ascertain when to show the Next Episode alert. If unsuccessful, then the percentage of playback value will be used instead</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight/?mode=settings_manager.set_boolean&amp;setting_id=autoscrape_use_chapters)</onclick>
+                      </item>
+                      <item>
+                          <visible>Container(2000).HasFocus(70)</visible>
+                          <property name="setting_label">Skip Intro</property>
+                          <property name="setting_type">action</property>
+                          <property name="setting_value">$INFO[Window(10000).Property(fenlight.skip_intro_name)]</property>
+                          <property name="setting_description">Choose what happens when the intro of an episode starts. Show a button to skip it, or skip it automatically. Intro times are looked up online and are not available for every episode. Only the show, season and episode are sent, to IntroDB and TheIntroDB</property>
+                          <onclick>RunPlugin(plugin://plugin.video.fenlight/?mode=settings_manager.set_from_list&amp;setting_id=skip_intro)</onclick>
+                      </item>
+                      <item>
+                          <visible>Container(2000).HasFocus(70)</visible>
+                          <property name="setting_label">Ask If Still Watching After (Episodes)</property>
+                          <property name="setting_type">numeric</property>
+                          <property name="setting_value">$INFO[Window(10000).Property(fenlight.still_watching)]</property>
+                          <property name="setting_description">When this many episodes in a row have played by themselves without the remote being touched, Fen Light asks if you are still watching. With no answer, the next episode does not play. Set to 0 to never ask</property>
+                          <onclick>RunPlugin(plugin://plugin.video.fenlight/?mode=settings_manager.set_numeric&amp;setting_id=still_watching)</onclick>
                       </item>
                       <item>
                           <visible>Container(2000).HasFocus(70)</visible>

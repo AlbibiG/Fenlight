@@ -16,6 +16,7 @@ class NextEpisode(BaseDialog):
 		self.closed = False
 		self.meta = kwargs.get('meta')
 		self.selected = kwargs.get('default_action', 'cancel')
+		self.still_watching = kwargs.get('still_watching', False)
 		self.set_properties()
 
 	def onInit(self):
@@ -35,7 +36,8 @@ class NextEpisode(BaseDialog):
 			self.close()
 
 	def onClick(self, controlID):
-		self.selected = {10: 'close', 11: 'play', 12: 'cancel'}[controlID]
+		# Continue lets the current episode finish first
+		self.selected = {10: 'close', 11: 'close' if self.still_watching else 'play', 12: 'cancel'}[controlID]
 		self.closed = True
 		self.close()
 
@@ -43,7 +45,11 @@ class NextEpisode(BaseDialog):
 		episode_type = self.meta.get('episode_type', '')
 		self.setProperty('thumb', self.meta.get('ep_thumb', None) or self.meta.get('fanart', ''))
 		self.setProperty('clearlogo', self.meta.get('clearlogo', ''))
-		self.setProperty('episode_label', '%s[B] | [/B]%02dx%02d[B] | [/B]%s' % (self.meta['title'], self.meta['season'], self.meta['episode'], self.meta['ep_name']))
+		self.setProperty('still_watching', 'true' if self.still_watching else '')
+		self.setProperty('play_label', 'Continue' if self.still_watching else 'Play')
+		self.setProperty('cancel_label', 'Stop' if self.still_watching else 'Cancel')
+		if self.meta.get('media_type') == 'movie': self.setProperty('episode_label', self.meta['title'])
+		else: self.setProperty('episode_label', '%s[B] | [/B]%02dx%02d[B] | [/B]%s' % (self.meta['title'], self.meta['season'], self.meta['episode'], self.meta['ep_name']))
 		self.setProperty('episode_status.highlight', self.episode_status_dict[episode_type])
 		self.setProperty('episode_status.flag', 'fenlight_flags/episodes/%s.png' % episode_type)
 

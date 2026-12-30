@@ -74,6 +74,16 @@
                     <control type="group">
                         <visible>String.IsEmpty(Window.Property(pause_timer))</visible>
                         <control type="label">
+                            <visible>!String.IsEmpty(Window.Property(still_watching))</visible>
+                            <left>80</left>
+                            <aligny>center</aligny>
+                            <height>40</height>
+                            <label>[B]Still Watching? Stopping In $INFO[Player.TimeRemaining()][/B]</label>
+                            <font>font14</font> <!-- FENLIGHT_33 -->
+                            <textcolor>FFB7B4BB</textcolor>
+                        </control>
+                        <control type="label">
+                            <visible>String.IsEmpty(Window.Property(still_watching))</visible>
                             <left>80</left>
                             <aligny>center</aligny>
                             <height>40</height>
@@ -115,6 +125,7 @@
                     <itemgap>10</itemgap>
                     <control type="button" id="10">
                         <description>Close</description>
+                        <visible>String.IsEmpty(Window.Property(still_watching))</visible>
                         <width>160</width>
                         <height>60</height>
                         <onleft>12</onleft>
@@ -134,7 +145,7 @@
                         <height>60</height>
                         <onleft>10</onleft>
                         <onright>12</onright>
-                        <label>Play</label>
+                        <label>$INFO[Window.Property(play_label)]</label>
                         <font>font10</font> <!-- FENLIGHT_21 -->
                         <textcolor>FFCCCCCC</textcolor>
                         <focusedcolor>FF1F2020</focusedcolor>
@@ -149,7 +160,7 @@
                         <height>60</height>
                         <onleft>11</onleft>
                         <onright>10</onright>
-                        <label>Cancel</label>
+                        <label>$INFO[Window.Property(cancel_label)]</label>
                         <font>font10</font> <!-- FENLIGHT_21 -->
                         <textcolor>FFCCCCCC</textcolor>
                         <focusedcolor>FF1F2020</focusedcolor>

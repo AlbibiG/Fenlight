@@ -372,6 +372,9 @@ def update_delay():
 def update_action():
 	return int(get_setting('fenlight.update.action', '2'))
 
+def update_branch():
+	return {'0': 'main', '1': 'beta'}[get_setting('fenlight.update.channel', '0')]
+
 def cm_sort_order():
 	try: order = {i: c for c, i in enumerate(get_setting('fenlight.context_menu.order').split(','))}
 	except: order = {i: c for c, i in enumerate(default_setting_values('context_menu.order')['setting_default'].split(','))}

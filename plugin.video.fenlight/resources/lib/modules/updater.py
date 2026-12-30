@@ -4,12 +4,13 @@ import requests
 import shutil
 from os import path
 from caches.settings_cache import get_setting, set_setting
+from modules.settings import update_branch
 from modules.utils import string_alphanum_to_num, unzip
 from modules import kodi_utils 
 # logger = kodi_utils.logger
 
 def get_location(insert=''):
-	return 'https://github.com/%s/%s/raw/main/%s' % (get_setting('fenlight.update.username'), get_setting('update.location'), insert)
+	return 'https://github.com/%s/%s/raw/%s/%s' % (get_setting('fenlight.update.username'), get_setting('update.location'), update_branch(), insert)
 
 def get_versions():
 	try:
@@ -42,7 +43,9 @@ def version_check(current_version, online_version):
 def update_check(action=4):
 	if action == 3: return
 	current_version, online_version = get_versions()
-	if not current_version: return
+	if not current_version:
+		if action == 4: kodi_utils.ok_dialog(heading='Fen Light Updater', text='Error checking for updates.[CR]Please try again later')
+		return
 	if not version_check(current_version, online_version):
 		if action == 4: return kodi_utils.ok_dialog(heading='Fen Light Updater', text='Installed Version: [B]%s[/B][CR]Online Version: [B]%s[/B][CR][CR] %s' \
 			% (current_version, online_version, '[B]No Update Available[/B]'))
@@ -59,7 +62,7 @@ def update_check(action=4):
 
 def rollback_check():
 	current_version = get_versions()[0]
-	url = 'https://api.github.com/repos/%s/%s/contents/packages/' % (get_setting('update.username'), get_setting('update.location'))
+	url = 'https://api.github.com/repos/%s/%s/contents/packages/?ref=%s' % (get_setting('update.username'), get_setting('update.location'), update_branch())
 	kodi_utils.show_busy_dialog()
 	results = requests.get(url)
 	kodi_utils.hide_busy_dialog()

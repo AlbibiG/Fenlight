@@ -5,6 +5,7 @@
 - [CODE] "Include Trakt Watchlist/Fen Light Favorites" in Next Episodes now only covers Fen Light Favorites.
 - [CODE] If you go back to an older version, you need to authorize Trakt and Real-Debrid again.
 - [BUG] Fixed resume points of movies not being cleared with the Fen Light watched provider.
+- [BUG] Fixed the changelog shown before an update being a file path instead of the changelog.
 
 [COLOR dodgerblue][B]Version 1.1.33[/B][/COLOR]
 - [FEATURE] Added "Update Channel" to the update settings. Choose Beta to get test versions early, or Stable (default) for finished releases only. Updates, the online changelog and rollback all follow the chosen channel.

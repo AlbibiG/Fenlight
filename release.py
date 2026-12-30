@@ -1,6 +1,8 @@
 """Builds a Fen Light release from plugin.video.fenlight/:
   - packages/plugin.video.fenlight-<version>.zip, without files Kodi never uses (__pycache__, .pyc, pymysql's tests)
   - fen_light_version and packages/index.html pointing at it, which is where installed add-ons look for updates
+  - fen_light_changes, a copy of the changelog that the add-on shows before updating. It must be a real file: GitHub's raw
+    link to a symlink returns the path it points to
   - only the newest KEEP_RELEASES add-on zips left in packages/, which is what the add-on's rollback offers.
     A beta removes nothing; the next finished release removes the beta zips
 
@@ -87,6 +89,8 @@ def main(args):
     version = current_version()
     target = build_zip(version)
     write(os.path.join(ROOT, 'fen_light_version'), version)
+    changelog = read(os.path.join(ROOT, ADDON, 'resources', 'text', 'changelog.txt'))
+    write(os.path.join(ROOT, 'fen_light_changes'), changelog.lstrip('\ufeff').replace('\r\n', '\n'))
     index = os.path.join(PACKAGES, 'index.html')
     write(index, ZIP_NAME.sub('%s-%s.zip' % (ADDON, version), read(index)))
     old = [] if '~beta' in version else prune()

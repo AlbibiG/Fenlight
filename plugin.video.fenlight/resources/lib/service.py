@@ -8,9 +8,6 @@ from modules.kodi_utils import logger
 pause_services_prop = 'fenlight.pause_services'
 firstrun_update_prop = 'fenlight.firstrun_update'
 current_skin_prop = 'fenlight.current_skin'
-trakt_service_string = 'TraktMonitor Service Update %s - %s'
-trakt_success_line_dict = {'success': 'Trakt Update Performed', 'no account': '(Unauthorized) Trakt Update Performed'}
-update_string = 'Next Update in %s minutes...'
 
 class SetAddonConstants:
 	def run(self):
@@ -64,38 +61,6 @@ class CustomFonts:
 		try: del player
 		except: pass
 		return logger('CustomFonts', 'Service Finished')
-
-class TraktMonitor:
-	def run(self):
-		from modules.settings import trakt_user_active
-		if not trakt_user_active(): return logger('TraktMonitor', 'Service Skipped. User Not Active')
-
-		logger('TraktMonitor', 'Service Starting')
-		from apis.trakt_api import trakt_sync_activities
-		from caches.settings_cache import get_setting
-		from modules.kodi_utils import run_plugin
-		from modules.settings import trakt_sync_interval
-		monitor, player, window = xbmc.Monitor(), xbmc.Player(), xbmcgui.Window(10000)
-		wait_for_abort, is_playing = monitor.waitForAbort, player.isPlayingVideo
-		while not monitor.abortRequested():
-			while is_playing() or window.getProperty(pause_services_prop) == 'true': wait_for_abort(10)
-			wait_time = 1800
-			try:
-				sync_interval, wait_time = trakt_sync_interval()
-				next_update_string = update_string % sync_interval
-				status = trakt_sync_activities()
-				if status == 'failed': logger('TraktMonitor', 'Failed', severity='medium', error_message=next_update_string)
-				else:
-					if status in ('success', 'no account'): logger('TraktMonitor', trakt_service_string % ('Success. %s' % trakt_success_line_dict[status], next_update_string))
-					else: logger('TraktMonitor', trakt_service_string % ('Success. No Changes Needed', next_update_string))# 'not needed'
-					if status == 'success' and get_setting('fenlight.trakt.refresh_widgets', 'false') == 'true': run_plugin({'mode': 'kodi_refresh'})
-			except Exception as e: logger('TraktMonitor.run', 'Failed', severity='high', error_message=str(e))
-			wait_for_abort(wait_time)
-		try: del monitor
-		except: pass
-		try: del player
-		except: pass
-		return logger('TraktMonitor', 'Service Finished')
 
 class UpdateCheck:
 	def run(self):
@@ -228,7 +193,6 @@ class FenLightMonitor(xbmc.Monitor):
 		SyncSettings().run()
 		ReuseLanguageInvokerCheck().run()
 		Thread(target=CustomFonts().run).start()
-		Thread(target=TraktMonitor().run).start()
 		Thread(target=UpdateCheck().run).start()
 		Thread(target=WidgetRefresher().run).start()
 		Thread(target=WatchHistoryQueue().run).start()

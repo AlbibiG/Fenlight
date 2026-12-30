@@ -59,7 +59,7 @@ In Fen Light's settings, under **Watched Indicators**, set **Watched Status Prov
 
 Then press **Test Connection**. It checks the address, API key, database and profile, and says exactly what to fix if something is wrong.
 
-To bring over the history you already have, press **Import Watch History**. It copies what Fen Light kept on this device (watched, in progress, hidden shows and personal lists) or its copy of your Trakt history into the database. Entries already there are kept, so importing twice is harmless.
+To bring over the history you already have, press **Import Watch History**. It copies what Fen Light kept on this device (watched, in progress, hidden shows and personal lists) into the database. Entries already there are kept, so importing twice is harmless.
 
 If the API can't be reached, for example while its container restarts, Fen Light saves your changes and sends them once it's back.
 

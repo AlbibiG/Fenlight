@@ -35,16 +35,6 @@ def browse_more_like_this():
 		window_function = activate_window if params['is_external'] in (True, 'True', 'true') else container_update
 		return window_function(params)
 
-def browse_in_trakt_list():
-	params = get_params('browse_in_trakt_list_params')
-	if params:
-		window_function = activate_window if params['is_external'] in (True, 'True', 'true') else container_update
-		return window_function(params)
-
-def trakt_manager():
-	params = get_params('trakt_manager_params')
-	if params: dialogs.trakt_manager_choice(params)
-
 def personal_manager():
 	params = get_params('personal_manager_params')
 	if params: dialogs.personallists_manager_choice(params)

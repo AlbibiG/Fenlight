@@ -10,8 +10,8 @@ from caches.tmdb_lists import tmdb_lists_cache
 from indexers.movies import Movies
 from indexers.tvshows import TVShows
 from modules import kodi_utils
-from modules.utils import paginate_list, sort_for_article
-from modules.settings import paginate, page_limit, lists_sort_order
+from modules.utils import paginate_list
+from modules.settings import paginate, page_limit
 logger = kodi_utils.logger
 
 def get_tmdb_lists(params):
@@ -58,7 +58,6 @@ def get_tmdb_lists(params):
 			('[B]Delete[/B]', 'RunPlugin(%s)' % build_url({'mode': 'tmdblist.delete_tmdb_list', 'list_id': list_id})),
 			('[B]Add List to Queue[/B]', 'RunPlugin(%s)' % build_url({'mode': 'queue.add_list', 'source': 'tmdb', 'list_id': list_id})),
 			('[B]Empty Contents[/B]', 'RunPlugin(%s)' % build_url({'mode': 'tmdblist.clear_tmdb_list', 'list_id': list_id, 'list_name': list_name})),
-			('[B]Import Trakt List[/B]', 'RunPlugin(%s)' % build_url({'mode': 'tmdblist.import_trakt_list_tmdb', 'list_id': list_id, 'list_name': list_name})),
 			('[B]Clear Contents Cache[/B]', 'RunPlugin(%s)' % build_url({'mode': 'tmdblist.cache_delete_list_tmdb', 'list_id': list_id})),
 			('[B]Clear All Lists Cache[/B]', 'RunPlugin(%s)' % build_url({'mode': 'tmdblist.cache_delete_all_tmdb'}))]
 			listitem = kodi_utils.make_listitem()
@@ -124,8 +123,7 @@ def get_tmdb_lists(params):
 # 				('Make Custom Fanart', '', 'make_fanart')]
 # 	if custom_poster: choices.append(('Delete Custom Poster', '', 'delete_poster'))
 # 	if custom_fanart: choices.append(('Delete Custom Fanart', '', 'delete_fanart'))
-# 	choices.extend([('Empty List Contents', 'Delete All Contents of %s' % current_name, 'empty_contents'),
-# 					('Import Trakt List', 'Import a Trakt List into %s' % current_name, 'import_trakt')])
+# 	choices.append(('Empty List Contents', 'Delete All Contents of %s' % current_name, 'empty_contents'))
 # 	list_items = [{'line1': item[0], 'line2': item[1] or item[0]} for item in choices]
 # 	kwargs = {'items': json.dumps(list_items), 'heading': 'Personal List Properties', 'multi_line': 'true', 'narrow_window': 'true'}
 # 	action = kodi_utils.select_dialog([i[2] for i in choices], **kwargs)
@@ -153,9 +151,6 @@ def get_tmdb_lists(params):
 # 		params.update({'custom_fanart': None, 'refresh': 'true'})
 # 	elif action == 'empty_contents':
 # 		delete_personal_list_contents({'list_name': current_name})
-# 		params.update({'refresh': 'true'})
-# 	elif action == 'import_trakt':
-# 		import_trakt_list({'list_name': current_name, 'sort_order': sort_order})
 # 		params.update({'refresh': 'true'})
 # 	personal_lists_cache.update_list_details(current_name, current_sort_order, original_list_name)
 # 	return adjust_tmdb_list_properties(params)
@@ -253,15 +248,8 @@ def check_item_status(list_id, media_type, media_id):
 	return item_status['success']
 
 def make_new_tmdb_list(params):
-	suggested_list_name, chosen_list = '', None
 	external_creation = params.get('external_creation', 'false') == 'true'
-	if not external_creation and kodi_utils.confirm_dialog(heading='TMDb Lists', text='Import a Trakt List to populate this new list?',
-																				ok_label='Yes', cancel_label='No'):
-		from apis.trakt_api import get_trakt_list_selection
-		chosen_list = get_trakt_list_selection(['default', 'personal'])
-		if chosen_list == None: return
-		suggested_list_name = chosen_list.get('name')
-	list_name = kodi_utils.kodi_dialog().input('Please Choose a Name for the New TMDb List', defaultt=suggested_list_name)
+	list_name = kodi_utils.kodi_dialog().input('Please Choose a Name for the New TMDb List')
 	if not list_name:
 		kodi_utils.notification('List Creation Cancelled', 3000)
 		return None
@@ -270,9 +258,6 @@ def make_new_tmdb_list(params):
 	if not data.get('success'):
 		kodi_utils.notification('Error Creating List')
 		return None
-	if chosen_list:
-		new_contents = process_trakt_list(chosen_list)
-		success = process_add_to_list(data.get('id'), new_contents)
 	tmdb_lists_cache.clear_all_lists()
 	if not external_creation: kodi_utils.kodi_refresh()
 	return data.get('id')
@@ -313,65 +298,6 @@ def cache_delete_list_tmdb(params):
 	tmdb_lists_cache.clear_all_lists()
 	kodi_utils.notification('Success')
 	kodi_utils.kodi_refresh()
-
-def import_trakt_list_tmdb(params):
-	if not list_change_warning(params['list_name']): return
-	from apis.trakt_api import get_trakt_list_selection
-	list_id = params.get('list_id', '')
-	chosen_list = get_trakt_list_selection(['default', 'personal'])
-	if chosen_list == None: return
-	if kodi_utils.confirm_dialog(heading='TMDb Lists', text='Rename List to Match Trakt List Name?', ok_label='Yes', cancel_label='No'): rename_list = True
-	else: rename_list = False
-	trakt_list_name = chosen_list.get('name')
-	new_contents = process_trakt_list(chosen_list)
-	success = process_add_to_list(list_id, new_contents)
-	if success and rename_list:
-			tmdb_list_api.rename_list(list_id, trakt_list_name)
-	kodi_utils.notification('Success. Items added' if success else 'Error adding items', 2000)
-	if any([kodi_utils.path_check('get_tmdb_lists') or kodi_utils.external()]): kodi_utils.kodi_refresh()
-
-def process_trakt_list(chosen_list):
-	from apis.trakt_api import trakt_fetch_collection_watchlist, get_trakt_list_contents
-	tmdb_media_converter = {'movie': 'movie', 'tvshow': 'tv', 'show': 'tv'}
-	media_type_check = {'movie': 'movie', 'show': 'tvshow', 'tvshow': 'tvshow'}
-	new_contents = []
-	new_contents_append = new_contents.append
-	trakt_list_type, trakt_list_name = chosen_list.get('list_type'), chosen_list.get('name')
-	if trakt_list_type in ('collection', 'watchlist'):
-		trakt_media_type = chosen_list.get('media_type')
-		result = trakt_fetch_collection_watchlist(trakt_list_type, trakt_media_type)
-		try:
-			sort_order = lists_sort_order(trakt_list_type)
-			if sort_order == 0: result = sort_for_article(result, 'title')
-			elif sort_order == 1: result.sort(key=lambda k: k['collected_at'], reverse=True)
-			else: result.sort(key=lambda k: k.get('released'), reverse=True)
-		except: pass
-	else:
-		result = get_trakt_list_contents(trakt_list_type, chosen_list.get('user'), chosen_list.get('slug'), trakt_list_type == 'my_lists')
-		try: result.sort(key=lambda k: (k['order']))
-		except: pass
-	for item in result:
-		try:
-			media_type = item.get('type') or media_type_check[trakt_media_type]
-			if trakt_list_type in ('my_lists', 'liked_lists') and item['type'] not in ('movie', 'show'): continue
-			media_id = item['media_ids']['tmdb']
-			if media_id in (None, 'None', ''): continue
-			new_contents_append({'media_type': tmdb_media_converter[media_type], 'media_id': media_id})
-		except: continue
-	return new_contents
-
-def process_add_to_list(list_id, new_contents):
-	success = False
-	kodi_utils.show_busy_dialog()
-	try:
-		if add_to_tmdb_list(list_id, {'items': new_contents}):
-			success = True
-			tmdb_lists_cache.clear_list(list_id)
-			tmdb_lists_cache.clear_all_lists()
-		else: pass
-	except: pass
-	kodi_utils.hide_busy_dialog()
-	return success
 
 def list_change_warning(list_name, text='[B]CAUTION!!![/B][CR][CR]This will change the contents of [B]%s[/B]. Continue?'):
 	return kodi_utils.confirm_dialog(heading='Personal Lists', text=text % list_name, ok_label='Yes', cancel_label='No')

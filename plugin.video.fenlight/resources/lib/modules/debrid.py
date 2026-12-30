@@ -1,6 +1,5 @@
 # -*- coding: utf-8 -*-
 from caches.debrid_cache import debrid_cache
-from apis.real_debrid_api import RealDebridAPI
 from apis.premiumize_api import PremiumizeAPI
 from apis.alldebrid_api import AllDebridAPI
 from apis.offcloud_api import OffcloudAPI
@@ -12,11 +11,11 @@ from modules.settings import enabled_debrids_check
 
 def debrid_enabled():
 	return [
-	i[0] for i in [('Real-Debrid', 'rd'), ('Premiumize.me', 'pm'), ('AllDebrid', 'ad'), ('Offcloud', 'oc'), ('EasyDebrid', 'ed'), ('TorBox', 'tb')] if enabled_debrids_check(i[1])]
+	i[0] for i in [('Premiumize.me', 'pm'), ('AllDebrid', 'ad'), ('Offcloud', 'oc'), ('EasyDebrid', 'ed'), ('TorBox', 'tb')] if enabled_debrids_check(i[1])]
 
 def manual_add_magnet_to_cloud(params):
 	show_busy_dialog()
-	debrid_list_modules = [('Real-Debrid', RealDebridAPI), ('Premiumize.me', PremiumizeAPI), ('AllDebrid', AllDebridAPI),
+	debrid_list_modules = [('Premiumize.me', PremiumizeAPI), ('AllDebrid', AllDebridAPI),
 							('Offcloud', OffcloudAPI), ('EasyDebrid', EasyDebridAPI), ('TorBox', TorBoxAPI)]
 	function = [i[1] for i in debrid_list_modules if i[0] == params['provider']][0]
 	result = function().create_transfer(params['magnet_url'])
@@ -35,9 +34,6 @@ def cached_check(hash_list, cached_hashes, debrid):
 	cached_list = [i[0] for i in cached_hashes if i[1] == debrid and i[2] == 'True']
 	unchecked_list = [i for i in hash_list if not any([h for h in cached_hashes if h[0] == i and h[1] == debrid])]
 	return cached_list, unchecked_list
-
-def RD_check(hash_list, cached_hashes):
-	return hash_list
 
 def AD_check(hash_list, cached_hashes):
 	return hash_list

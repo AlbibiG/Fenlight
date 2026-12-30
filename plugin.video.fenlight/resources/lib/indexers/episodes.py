@@ -94,9 +94,7 @@ def build_episode_list(params):
 	current_date, hide_watched = get_datetime(), is_home and settings.widget_hide_watched()
 	cm_sort_order = settings.cm_sort_order()
 	rpdb_api_key = settings.rpdb_api_key('tvshow')
-	if watched_indicators == 1:
-		watched_title = 'Trakt' 
-	elif watched_indicators == 0:
+	if watched_indicators == 0:
 		watched_title = 'Fen Light'
 	else:
 		watched_title = 'MariaDB'
@@ -142,15 +140,13 @@ def build_episode_list(params):
 def build_single_episode(list_type, params={}):
 	def _get_category_name():
 		try:
-			cat_name = {'episode.progress': 'In Progress Episodes', 'episode.recently_watched': 'Recently Watched Episodes', 'episode.next': 'Next Episodes',
-						'episode.trakt': {'true': 'Recently Aired Episodes', None: 'Trakt Calendar'}}[list_type]
-			if isinstance(cat_name, dict): cat_name = cat_name[params.get('recently_aired')]
+			cat_name = {'episode.progress': 'In Progress Episodes', 'episode.recently_watched': 'Recently Watched Episodes', 'episode.next': 'Next Episodes'}[list_type]
 		except: cat_name = 'Episodes'
 		return cat_name
 	def _process(_position, ep_data):
 		try:
 			ep_data_get = ep_data.get
-			meta = tvshow_meta('trakt_dict', ep_data_get('media_ids'), api_key, mpaa_region_value, current_date)
+			meta = tvshow_meta('media_ids', ep_data_get('media_ids'), api_key, mpaa_region_value, current_date)
 			if not meta: return
 			meta_get = meta.get
 			cm = []
@@ -216,10 +212,6 @@ def build_single_episode(list_type, params={}):
 				elif unaired: highlight_start, highlight_end = '[COLOR red]', '[/COLOR]'
 				else: highlight_start, highlight_end = '', ''
 				display = '%s%s%s%s%s%s' % (display_premiered, title_str, highlight_start, seas_ep, ep_name, highlight_end)
-			elif list_type_compare == 'trakt_calendar':
-				if episode_date: display_premiered = make_day(current_date, episode_date)
-				else: display_premiered = 'UNKNOWN'
-				display = '[%s] %s%s%s' % (display_premiered, title_str, seas_ep, ep_name)
 			else: display = '%s%s%s' % (title_str, seas_ep, ep_name)
 			if not item_get('duration'): item['duration'] = meta_get('duration')
 			extras_params = build_url({'mode': 'extras_menu_choice', 'tmdb_id': tmdb_id, 'media_type': 'episode', 'is_external': is_external})
@@ -304,7 +296,7 @@ def build_single_episode(list_type, params={}):
 	cm_sort_order = settings.cm_sort_order()
 	rpdb_api_key = settings.rpdb_api_key('tvshow')
 	watched_db = ws.get_database(watched_indicators)
-	watched_title = 'Trakt' if watched_indicators == 1 else 'Fen Light'
+	watched_title = 'Fen Light' if watched_indicators == 0 else 'MariaDB'
 	if list_type == 'episode.next':
 		include_unwatched, include_unaired, nextep_content = settings.nextep_include_unwatched(), settings.nextep_include_unaired(), settings.nextep_method()
 		sort_key, sort_direction = settings.nextep_sort_key(), settings.nextep_sort_direction()
@@ -313,41 +305,17 @@ def build_single_episode(list_type, params={}):
 		if settings.nextep_limit_history(): data = data[:settings.nextep_limit()]
 		hidden_list = ws.get_hidden_progress_items(watched_indicators)
 		if hidden_list: data = [i for i in data if not i['media_ids']['tmdb'] in hidden_list]
-		if watched_indicators == 1: resformat, resinsert, list_type = '%Y-%m-%dT%H:%M:%S.%fZ', '2000-01-01T00:00:00.000Z', 'episode.next_trakt'
-		else: resformat, resinsert, list_type = '%Y-%m-%d %H:%M:%S', '2000-01-01 00:00:00', 'episode.next_fenlight'
-		if include_unwatched != 0:
-			if include_unwatched in (1, 3):
-				from apis.trakt_api import trakt_watchlist
-				try:
-					watchlist = trakt_watchlist('tvshow', '')
-					unwatched.extend([{'media_ids': i['media_ids'], 'season': 1, 'episode': 0, 'unwatched': True, 'title': i['title']} for i in watchlist])
-				except: pass
-			if include_unwatched in (2, 3):
-				from caches.favorites_cache import favorites_cache
-				try:
-					favorites = favorites_cache.get_favorites('tvshow')
-					unwatched.extend([{'media_ids': {'tmdb': int(i['tmdb_id'])}, 'season': 1, 'episode': 0, 'unwatched': True, 'title': i['title']} \
-									for i in favorites if not int(i['tmdb_id']) in [x['media_ids']['tmdb'] for x in data]])
-				except: pass
+		resformat, resinsert, list_type = '%Y-%m-%d %H:%M:%S', '2000-01-01 00:00:00', 'episode.next_fenlight'
+		if include_unwatched == 2:
+			from caches.favorites_cache import favorites_cache
+			try:
+				favorites = favorites_cache.get_favorites('tvshow')
+				unwatched.extend([{'media_ids': {'tmdb': int(i['tmdb_id'])}, 'season': 1, 'episode': 0, 'unwatched': True, 'title': i['title']} \
+								for i in favorites if not int(i['tmdb_id']) in [x['media_ids']['tmdb'] for x in data]])
+			except: pass
 			data += unwatched
 	elif list_type == 'episode.progress': data = ws.get_in_progress_episodes()
 	elif list_type == 'episode.recently_watched': data = ws.get_recently_watched('episode')
-	elif list_type == 'episode.trakt':
-		from apis.trakt_api import trakt_get_my_calendar
-		recently_aired = params.get('recently_aired', None)
-		data = trakt_get_my_calendar(recently_aired, get_datetime())
-		hidden_list = ws.get_hidden_progress_items(watched_indicators)
-		if hidden_list: data = [i for i in data if not i['media_ids']['tmdb'] in hidden_list]
-		list_type = 'episode.trakt_recently_aired' if recently_aired else 'episode.trakt_calendar'
-		if settings.flatten_episodes():
-			try:
-				duplicates = set()
-				data.sort(key=lambda i: i['sort_title'])
-				data = [i for i in data if not ((i['media_ids']['tmdb'], i['first_aired']) in duplicates or duplicates.add((i['media_ids']['tmdb'], i['first_aired'])))]
-			except: pass
-		else:
-			try: data = sorted(data, key=lambda i: (i['sort_title'], i.get('first_aired', '2100-12-31')), reverse=True)
-			except: data = sorted(data, key=lambda i: i['sort_title'], reverse=True)
 	else: data, return_results = sorted(params, key=lambda i: i['custom_order']), True
 	list_type_compare = list_type.split('episode.')[1]
 	list_type_starts_with = list_type_compare.startswith
@@ -374,18 +342,6 @@ def build_single_episode(list_type, params={}):
 		item_list = airing_today + item_list
 	else:
 		item_list.sort(key=lambda i: i['sort_order'])
-		if list_type_compare in ('trakt_calendar', 'trakt_recently_aired'):
-			if list_type_compare == 'trakt_calendar': reverse = settings.calendar_sort_order() == 0
-			else: reverse = True
-			try: item_list = sorted(item_list, key=lambda i: i.get('first_aired', '2100-12-31'), reverse=reverse)
-			except:
-				item_list = [i for i in item_list if i.get('first_aired') not in (None, 'None', '')]
-				item_list = sorted(item_list, key=lambda i: i.get('first_aired'), reverse=reverse)
-			if list_type_compare == 'trakt_calendar':
-				airing_today = sorted([i for i in item_list if date_difference(current_date, jsondate_to_datetime(i.get('first_aired', '2100-12-31'), '%Y-%m-%d').date(), 0)],
-										key=lambda i: i['first_aired'])
-				item_list = [i for i in item_list if not i in airing_today]
-				item_list = airing_today + item_list
 	kodi_utils.add_items(handle, [i['list_items'] for i in item_list])
 	kodi_utils.set_content(handle, 'episodes')
 	kodi_utils.set_category(handle, _get_category_name())

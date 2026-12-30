@@ -27,7 +27,7 @@ def runner(params):
 		try:
 			debrid_files, debrid_function = Sources().debridPacks(provider, params['name'], params['magnet_url'], params['info_hash'], download=True)
 			pack_choices = [dict(params, **{'pack_files':item}) for item in debrid_files]
-			icon = {'Real-Debrid': 'realdebrid', 'Premiumize.me': 'premiumize', 'AllDebrid': 'alldebrid', 'Offcloud': 'offcloud',
+			icon = {'Premiumize.me': 'premiumize', 'AllDebrid': 'alldebrid', 'Offcloud': 'offcloud',
 					'EasyDebrid': 'easydebrid', 'Torbox': 'torbox'}[provider]
 		except: return kodi_utils.notification('No URL found for Download. Pick another Source.')
 		default_icon = kodi_utils.get_icon(icon)
@@ -169,16 +169,14 @@ class Downloader:
 						url = TorBoxAPI().add_headers_to_url(url)
 				except: pass
 			elif self.action == 'meta.pack':
-				if self.provider == 'Real-Debrid':
-					from apis.real_debrid_api import RealDebridAPI as debrid_function
-				elif self.provider == 'Premiumize.me':
+				if self.provider == 'Premiumize.me':
 					from apis.premiumize_api import PremiumizeAPI as debrid_function
 				elif self.provider == 'AllDebrid':
 					from apis.alldebrid_api import AllDebridAPI as debrid_function
 				elif self.provider == 'TorBox':
 					from apis.torbox_api import TorBoxAPI as debrid_function
 				url = self.params_get('pack_files')['link']
-				if self.provider in ('Real-Debrid', 'AllDebrid'):
+				if self.provider == 'AllDebrid':
 					url = debrid_function().unrestrict_link(url)
 				elif self.provider == 'Premiumize.me':
 					url = debrid_function().add_headers_to_url(url)
@@ -189,9 +187,6 @@ class Downloader:
 			if self.action.startswith('cloud'):
 				if '_direct' in self.action:
 					url = self.params_get('url')
-				elif 'realdebrid' in self.action:
-					from indexers.real_debrid import resolve_rd
-					url = resolve_rd(self.params)
 				elif 'alldebrid' in self.action:
 					from indexers.alldebrid import resolve_ad
 					url = resolve_ad(self.params)

@@ -12,6 +12,13 @@ def routing(sys):
 		params = dict(parse_qsl(sys.argv[2][1:], keep_blank_values=True))
 		_get = params.get
 		mode = _get('mode', 'navigator.main')
+		from caches.retired_services import is_retired
+		if is_retired(params):
+			# a widget or favourite made before Trakt and Real-Debrid were removed: show an empty list
+			if int(sys.argv[1]) >= 0:
+				from modules.kodi_utils import end_directory
+				end_directory(int(sys.argv[1]))
+			return
 		if 'navigator.' in mode:
 			from indexers.navigator import Navigator
 			exec('Navigator(params).%s()' % mode.split('.')[1])
@@ -56,13 +63,6 @@ def routing(sys):
 		elif 'custom_key.' in mode:
 			from modules import custom_keys
 			exec('custom_keys.%s()' % mode.split('custom_key.')[1])
-		elif 'trakt.' in mode:
-			if '.list' in mode:
-				from indexers import trakt_lists
-				exec('trakt_lists.%s(params)' % mode.split('.')[2])
-			else:
-				from apis import trakt_api
-				exec('trakt_api.%s(params)' % mode.split('.')[1])
 		elif 'build' in mode:
 			if mode == 'build_movie_list':
 				from indexers.movies import Movies
@@ -85,9 +85,6 @@ def routing(sys):
 			elif mode == 'build_next_episode':
 				from indexers.episodes import build_single_episode
 				build_single_episode('episode.next', params)
-			elif mode == 'build_my_calendar':
-				from indexers.episodes import build_single_episode
-				build_single_episode('episode.trakt', params)
 			elif mode == 'build_next_episode_manager':
 				from modules.episode_tools import build_next_episode_manager
 				build_next_episode_manager()
@@ -129,31 +126,6 @@ def routing(sys):
 			elif mode == 'search.clear_all':
 				from modules.search import clear_all
 				clear_all(_get('setting_id'), _get('refresh', 'false'))
-		elif 'real_debrid' in mode:
-			if mode == 'real_debrid.rd_cloud':
-				from indexers.real_debrid import rd_cloud
-				rd_cloud()
-			elif mode == 'real_debrid.rd_downloads':
-				from indexers.real_debrid import rd_downloads
-				rd_downloads()
-			elif mode == 'real_debrid.browse_rd_cloud':
-				from indexers.real_debrid import browse_rd_cloud
-				browse_rd_cloud(_get('id'))
-			elif mode == 'real_debrid.resolve_rd':
-				from indexers.real_debrid import resolve_rd
-				resolve_rd(params)
-			elif mode == 'real_debrid.rd_account_info':
-				from indexers.real_debrid import rd_account_info
-				rd_account_info()
-			elif mode == 'real_debrid.authenticate':
-				from apis.real_debrid_api import RealDebridAPI
-				RealDebridAPI().auth()
-			elif mode == 'real_debrid.revoke_authentication':
-				from apis.real_debrid_api import RealDebridAPI
-				RealDebridAPI().revoke()
-			elif mode == 'real_debrid.delete':
-				from indexers.real_debrid import rd_delete
-				rd_delete(_get('id'), _get('cache_type'))
 		elif 'premiumize' in mode:
 			if mode == 'premiumize.pm_cloud':
 				from indexers.premiumize import pm_cloud

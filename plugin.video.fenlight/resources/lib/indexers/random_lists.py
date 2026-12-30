@@ -35,19 +35,14 @@ def set_persistent_content(menu_type, key, data):
 class RandomLists():
 	movie_main = ('tmdb_movies_popular', 'tmdb_movies_popular_today','tmdb_movies_blockbusters','tmdb_movies_in_theaters', 'tmdb_movies_upcoming', 'tmdb_movies_latest_releases',
 	'tmdb_movies_premieres', 'tmdb_movies_oscar_winners')
-	movie_trakt_main = ('trakt_movies_trending', 'trakt_movies_trending_recent', 'trakt_movies_most_watched', 'trakt_movies_most_favorited',
-	'trakt_movies_top10_boxoffice', 'trakt_recommendations')
 	movie_meta_list_dict = {'tmdb_movies_languages': meta_lists.languages, 'tmdb_movies_providers': meta_lists.watch_providers_movies, 'tmdb_movies_year': meta_lists.years_movies,
 	'tmdb_movies_decade': meta_lists.decades_movies, 'tmdb_movies_certifications': meta_lists.movie_certifications, 'tmdb_movies_genres': meta_lists.movie_genres}
 	tvshow_main = ('tmdb_tv_popular', 'tmdb_tv_popular_today', 'tmdb_tv_premieres', 'tmdb_tv_airing_today','tmdb_tv_on_the_air','tmdb_tv_upcoming',
 	'tmdb_anime_popular', 'tmdb_anime_popular_recent', 'tmdb_anime_premieres', 'tmdb_anime_upcoming', 'tmdb_anime_on_the_air')
-	tvshow_trakt_main = ('trakt_tv_trending', 'trakt_tv_trending_recent', 'trakt_recommendations', 'trakt_tv_most_watched', 'trakt_tv_most_favorited',
-	'trakt_anime_trending', 'trakt_anime_trending_recent', 'trakt_anime_most_watched', 'trakt_anime_most_favorited')
 	tvshow_meta_list_dict = {'tmdb_tv_languages': meta_lists.languages, 'tmdb_tv_networks': meta_lists.networks, 'tmdb_tv_providers': meta_lists.watch_providers_tvshows,
 	'tmdb_tv_year': meta_lists.years_tvshows, 'tmdb_tv_decade': meta_lists.decades_tvshows, 'tmdb_tv_genres': meta_lists.tvshow_genres,
-	'trakt_tv_certifications': meta_lists.tvshow_certifications, 'tmdb_anime_year': meta_lists.years_tvshows, 'tmdb_anime_decade': meta_lists.decades_tvshows,
-	'tmdb_anime_genres': meta_lists.anime_genres, 'tmdb_anime_providers': meta_lists.watch_providers_tvshows, 'trakt_anime_certifications': meta_lists.tvshow_certifications}
-	tvshow_trakt_special = ('trakt_tv_certifications', 'trakt_anime_certifications')
+	'tmdb_anime_year': meta_lists.years_tvshows, 'tmdb_anime_decade': meta_lists.decades_tvshows,
+	'tmdb_anime_genres': meta_lists.anime_genres, 'tmdb_anime_providers': meta_lists.watch_providers_tvshows}
 
 	def __init__(self, params):
 		self.handle = int(sys.argv[1])
@@ -68,17 +63,12 @@ class RandomLists():
 		else: self.max_range, self.sample_size = 10, 3
 
 	def run_random(self):
-		if self.mode == 'build_trakt_lists': return self.random_trakt_lists()
-		if self.mode == 'build_trakt_lists_contents': return self.trakt_lists_contents()
 		if self.mode == 'build_personal_lists': return self.random_personal_lists()
 		if self.mode == 'build_personal_lists_contents': return self.personal_lists_contents()
 		if self.mode == 'build_tmdb_lists': return self.random_tmdb_lists()
 		if self.mode == 'build_tmdb_lists_contents': return self.tmdb_lists_contents()
 		if self.action in self.movie_main: return self.random_main()
 		if self.action in self.tvshow_main: return self.random_main()
-		if self.action in self.movie_trakt_main: return self.random_trakt_main()
-		if self.action in self.tvshow_trakt_main: return self.random_trakt_main()
-		if self.action in ('trakt_collection_lists', 'trakt_watchlist_lists'): return self.random_trakt_personal_lists()
 		if self.action in ('tmdb_movies_discover', 'tmdb_tv_discover'): return self.random_discover()
 		if self.action == 'because_you_watched': return self.random_because_you_watched()
 		return self.random_special_main()
@@ -103,35 +93,14 @@ class RandomLists():
 			choice_list = self.movie_meta_list_dict if self.menu_type == 'movie' else self.tvshow_meta_list_dict
 			info = random.choice(choice_list[self.action]())
 			list_name = info['name']
-			if self.action in self.tvshow_trakt_special:
-				threads = list(make_thread_list(lambda x: self.random_results.extend(list_function(info['id'], x)), self.get_sample()))			
-			else:
-				threads = list(make_thread_list(lambda x: self.random_results.extend(list_function(info['id'], x)['results']), self.get_sample()))
+			threads = list(make_thread_list(lambda x: self.random_results.extend(list_function(info['id'], x)['results']), self.get_sample()))
 			[i.join() for i in threads]
 			result = random.sample(self.random_results, min(len(self.random_results), 20))
 			if cache_to_memory: set_persistent_content('random_special_main', self.action, {'name': list_name, 'result': result})
 		else: list_name, result = random_list['name'], random_list['result']
-		if self.action in self.tvshow_trakt_special: self.params.update({'id_type': 'trakt_dict', 'list': [i['show']['ids'] for i in result]})
-		else: self.params['list'] = [i['id'] for i in result]
+		self.params['list'] = [i['id'] for i in result]
 		self.list_items = self.function(self.params).worker()
 		self.category_name = list_name
-		self.make_directory()
-
-	def random_trakt_main(self):
-		random_list, cache_to_memory = get_persistent_content('random_trakt_main', self.action, self.remake_widgets, self.is_external)
-		function_key, list_key = ('movies', 'movie') if self.menu_type == 'movie' else ('shows', 'show')
-		if not random_list:
-			list_function = self.get_function()
-			threads = list(make_thread_list(lambda x: self.random_results.extend(list_function(x)), [function_key,] \
-						if self.action == 'trakt_recommendations' else self.get_sample()))
-			[i.join() for i in threads]
-			random_list = random.sample(self.random_results, min(len(self.random_results), 20))
-			if cache_to_memory: set_persistent_content('random_trakt_main', self.action, random_list)
-		try: self.params['list'] = [i[list_key]['ids'] for i in random_list]
-		except: self.params['list'] = [i['ids'] for i in random_list]
-		self.params['id_type'] = 'trakt_dict'
-		self.list_items = self.function(self.params).worker()
-		self.category_name = self.params_get('category_name', None) or self.base_list_name or ''
 		self.make_directory()
 
 	def random_discover(self):
@@ -147,60 +116,6 @@ class RandomLists():
 		self.params['list'] = [i['id'] for i in random_list]
 		self.list_items = self.function(self.params).worker()
 		self.category_name = self.params_get('category_name', None) or self.base_list_name or ''
-		self.make_directory()
-
-	def random_trakt_lists(self):
-		from apis.trakt_api import trakt_get_lists, get_trakt_list_contents
-		from indexers.trakt_lists import build_trakt_list
-		list_type = self.params.get('list_type')
-		list_type_name = 'Trakt My Lists' if list_type == 'my_lists' else 'Trakt Liked Lists' if list_type == 'liked_lists' else 'Trakt User Lists'
-		random_list, cache_to_memory = get_persistent_content('random_trakt_lists', list_type, self.remake_widgets, self.is_external)
-		if not random_list:
-			self.random_results = trakt_get_lists(list_type)
-			random_list = random.choice(self.random_results)
-			if list_type != 'my_lists': random_list = random_list['list']
-			user, slug = random_list['user']['ids']['slug'], random_list['ids']['slug']
-			list_name = random_list['name']
-			with_auth = list_type == 'my_lists'
-			result = get_trakt_list_contents(list_type, user, slug, with_auth)
-			random.shuffle(result)
-			data = random.sample(result, min(len(result), 20))
-			result = [dict(i, **{'order': c}) for c, i in enumerate(data)]
-			url_params = {'base_list_name':list_type_name, 'list_name': list_name, 'result': result}
-			content_type, self.list_items = build_trakt_list(url_params)
-			if cache_to_memory: set_persistent_content('random_trakt_lists', list_type, {'name': list_name, 'result': result})
-		else:
-			list_name, result = random_list['name'], random_list['result']
-			url_params = {'base_list_name':list_type_name, 'list_name': list_name, 'result': result}
-			content_type, self.list_items = build_trakt_list(url_params)
-		self.view_mode, self.content_type = 'view.%s' % content_type, content_type
-		self.category_name = list_name
-		self.make_directory()
-
-	def trakt_lists_contents(self):
-		from apis.trakt_api import get_trakt_list_contents
-		from indexers.trakt_lists import build_trakt_list
-		from modules.utils import paginate_list
-		from modules.settings import paginate, page_limit
-		list_name, list_type = self.params.get('list_name'), self.params.get('list_type')
-		list_type_name = 'Trakt My Lists' if list_type == 'my_lists' else 'Trakt Liked Lists' if list_type == 'liked_lists' else 'Trakt User Lists'
-		random_list, cache_to_memory = get_persistent_content('trakt_lists_contents', '%s_%s' % (list_type, list_name), self.remake_widgets, self.is_external)
-		if not random_list:
-			user, slug = self.params_get('user'), self.params_get('slug')
-			with_auth = list_type == 'my_lists'
-			result = get_trakt_list_contents(list_type, user, slug, with_auth)
-			random.shuffle(result)
-			if paginate(self.is_home): result = paginate_list(result, 1, page_limit(self.is_home), 0)[0]
-			result = [dict(i, **{'order': c}) for c, i in enumerate(result)]
-			url_params = {'base_list_name':list_type_name, 'list_name': list_name, 'result': result}
-			content_type, self.list_items = build_trakt_list(url_params)
-			if cache_to_memory: set_persistent_content('trakt_lists_contents', '%s_%s' % (list_type, list_name), {'name': list_name, 'result': result})
-		else:
-			list_name, result = random_list['name'], random_list['result']
-			url_params = {'base_list_name':list_type_name, 'list_name': list_name, 'result': result}
-			content_type, self.list_items = build_trakt_list(url_params)
-		self.category_name = self.base_list_name or list_name or ''
-		self.view_mode, self.content_type = 'view.%s' % content_type, content_type
 		self.make_directory()
 
 	def random_personal_lists(self):
@@ -245,20 +160,6 @@ class RandomLists():
 			content_type, self.list_items = build_tmdb_list(url_params)
 		self.category_name = list_name or ''
 		self.view_mode, self.content_type = 'view.%s' % content_type, content_type
-		self.make_directory()
-
-	def random_trakt_personal_lists(self):
-		from apis.trakt_api import trakt_collection_lists, trakt_watchlist_lists
-		random_list, cache_to_memory = get_persistent_content('random_trakt_personal_lists', '%s_%s' % (self.menu_type, self.action), self.remake_widgets, self.is_external)
-		if not random_list:
-			function = trakt_collection_lists if self.action == 'trakt_collection_lists' else trakt_watchlist_lists
-			self.random_results = function('movies' if self.menu_type in ('movie', 'movies') else 'shows', None)
-			random_list = random.sample(self.random_results, min(len(self.random_results), 20))
-			if cache_to_memory: set_persistent_content('random_trakt_personal_lists',  '%s_%s' % (self.menu_type, self.action), random_list)
-		self.params['list'] = [i['media_ids'] for i in random_list]
-		self.params['id_type'] = 'trakt_dict'
-		self.list_items = self.function(self.params).worker()
-		self.category_name = self.base_list_name or ''
 		self.make_directory()
 
 	def random_because_you_watched(self):
@@ -359,6 +260,7 @@ class RandomLists():
 def random_shortcut_folders(folder_name, random_results):
 	random_check = kodi_utils.random_valid_type_check()
 	random_results = [i for i in random_results if i['mode'].replace('random.', '') in random_check]
+	if not random_results: return kodi_utils.end_directory(int(sys.argv[1]))
 	is_external = kodi_utils.external()
 	remake_widgets = is_external and kodi_utils.get_property('fenlight.refresh_widgets') == 'true'
 	random_list, cache_to_memory = get_persistent_content('random_shortcut_folders', folder_name, remake_widgets, is_external)
@@ -385,9 +287,6 @@ def random_shortcut_folders(folder_name, random_results):
 	if menu_type == 'single_episode':
 		from indexers.episodes import build_single_episode
 		return build_single_episode(kodi_utils.random_episodes_check()[random_list['mode']], random_list)
-	if menu_type == 'trakt_list':
-		from indexers.trakt_lists import build_trakt_list
-		return build_trakt_list(random_list)
 	if menu_type == 'personal_list':
 		from indexers.personal_lists import build_personal_list
 		return build_personal_list(random_list)

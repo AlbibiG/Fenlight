@@ -20,14 +20,6 @@ last_played text, resume_id integer, title text, unique (db_type, media_id, seas
 'CREATE TABLE IF NOT EXISTS favourites (db_type text not null, tmdb_id text not null, title text not null, unique (db_type, tmdb_id))',),
 'settings_db': (
 'CREATE TABLE IF NOT EXISTS settings (setting_id text not null unique, setting_type text, setting_default text, setting_value text)',),
-'trakt_db': (
-'CREATE TABLE IF NOT EXISTS trakt_data (id text unique, data text)',
-'CREATE TABLE IF NOT EXISTS watched \
-(db_type text not null, media_id text not null, season integer, episode integer, last_played text, title text, unique (db_type, media_id, season, episode))',
-'CREATE TABLE IF NOT EXISTS progress \
-(db_type text not null, media_id text not null, season integer, episode integer, resume_point text, curr_time text, \
-last_played text, resume_id integer, title text, unique (db_type, media_id, season, episode))',
-'CREATE TABLE IF NOT EXISTS watched_status (db_type text not null, media_id text not null, status text, unique (db_type, media_id))'),
 'maincache_db': (
 'CREATE TABLE IF NOT EXISTS maincache (id text unique, data text, expires integer)',),
 'metacache_db': (
@@ -57,7 +49,7 @@ expires integer, unique (provider, db_type, tmdb_id, title, year, season, episod
 
 def locations():
 	return {
-'navigator_db': 'navigator.db', 'watched_db': 'watched.db', 'favorites_db': 'favourites.db', 'settings_db': 'settings.db', 'trakt_db': 'traktcache.db',
+'navigator_db': 'navigator.db', 'watched_db': 'watched.db', 'favorites_db': 'favourites.db', 'settings_db': 'settings.db',
 'maincache_db': 'maincache.db', 'metacache_db': 'metacache.db', 'debridcache_db': 'debridcache.db', 'lists_db': 'lists.db', 'tmdb_lists_db': 'tmdb_lists.db',
 'discover_db': 'discover.db', 'external_db': 'external.db', 'episode_groups_db': 'episode_groups.db', 'personal_lists_db': 'personal_lists.db'
 			}
@@ -98,7 +90,7 @@ def connect_database(database_name=None):
 			return False
 	else:
 		try:
-			extra = {'factory': {'watched_db': WatchedSQLiteConnection, 'trakt_db': WatchedSQLiteConnection, 'personal_lists_db': PersonalListsSQLiteConnection}[database_name]} if database_name in ('watched_db', 'trakt_db', 'personal_lists_db') else {}
+			extra = {'factory': {'watched_db': WatchedSQLiteConnection, 'personal_lists_db': PersonalListsSQLiteConnection}[database_name]} if database_name in ('watched_db', 'personal_lists_db') else {}
 			dbcon = database.connect(database_locations(database_name), timeout=20, isolation_level=None, check_same_thread=False, **extra)
 			dbcon.execute('PRAGMA synchronous = OFF')
 			dbcon.execute('PRAGMA journal_mode = OFF')
@@ -129,7 +121,6 @@ def check_databases_integrity():
 	'navigator_db': ('navigator',),
 	'watched_db': ('watched_status', 'progress'),
 	'favorites_db': ('favourites',),
-	'trakt_db': ('trakt_data', 'watched_status', 'progress'),
 	'maincache_db': ('maincache',),
 	'metacache_db': ('metadata', 'season_metadata', 'function_cache'),
 	'lists_db': ('lists',),
@@ -199,7 +190,7 @@ def clear_cache(cache_type, silent=False):
 		from apis import easynews_api
 		results = []
 		results.append(easynews_api.clear_media_results_database())
-		for item in ('pm_cloud', 'rd_cloud', 'ad_cloud', 'oc_cloud', 'ed_cloud', 'tb_cloud', 'folders'): results.append(clear_cache(item, silent=True))
+		for item in ('pm_cloud', 'ad_cloud', 'oc_cloud', 'ed_cloud', 'tb_cloud', 'folders'): results.append(clear_cache(item, silent=True))
 		success = False not in results
 	elif cache_type == 'external_scrapers':
 		from caches.external_cache import external_cache
@@ -207,9 +198,6 @@ def clear_cache(cache_type, silent=False):
 		results = []
 		for item in (external_cache, debrid_cache): results.append(item.clear_cache())
 		success = False not in results
-	elif cache_type == 'trakt':
-		from caches.trakt_cache import clear_all_trakt_cache_data
-		success = clear_all_trakt_cache_data(silent=silent)
 	elif cache_type == 'imdb':
 		if not _confirm(): return
 		from apis.imdb_api import clear_imdb_cache
@@ -218,10 +206,6 @@ def clear_cache(cache_type, silent=False):
 		if not _confirm(): return
 		from apis.premiumize_api import Premiumize
 		success = Premiumize.clear_cache()
-	elif cache_type == 'rd_cloud':
-		if not _confirm(): return
-		from apis.real_debrid_api import RealDebrid
-		success = RealDebrid.clear_cache()
 	elif cache_type == 'ad_cloud':
 		if not _confirm(): return
 		from apis.alldebrid_api import AllDebrid
@@ -262,8 +246,8 @@ def clear_all_cache():
 	progressDialog = kodi_utils.progress_dialog()
 	line = 'Clearing....[CR]%s'
 	caches = (('meta', 'Meta Cache'), ('internal_scrapers', 'Internal Scrapers Cache'), ('external_scrapers', 'External Scrapers Cache'),
-			('trakt', 'Trakt Cache'), ('imdb', 'IMDb Cache'), ('list', 'List Data Cache'), ('tmdb_list', 'TMDb Personal List Cache'),
-			('main', 'Main Cache'), ('pm_cloud', 'Premiumize Cloud'), ('rd_cloud', 'Real Debrid Cloud'), ('ad_cloud', 'All Debrid Cloud'),
+			('imdb', 'IMDb Cache'), ('list', 'List Data Cache'), ('tmdb_list', 'TMDb Personal List Cache'),
+			('main', 'Main Cache'), ('pm_cloud', 'Premiumize Cloud'), ('ad_cloud', 'All Debrid Cloud'),
 			('oc_cloud', 'OffCloud Cloud'), ('ed_cloud', 'Easy Debrid Cloud'), ('tb_cloud', 'TorBox Cloud'))
 	for count, cache_type in enumerate(caches, 1):
 		try:
@@ -430,17 +414,15 @@ class WatchedSQLiteConnection(database.Connection):
 			(media_type, media_id, season, episode, str(resume_point), str(curr_time), last_played, 0, title))
 
 	def erase_bookmark(self, media_type, media_id, season=None, episode=None, refresh='false'):
+		# movies have no season or episode, and NULL never equals NULL
+		if media_type == 'movie': return self.execute('DELETE FROM progress WHERE db_type = ? AND media_id = ?', (media_type, str(media_id)))
 		self.execute('DELETE FROM progress where db_type = ? and media_id = ? and season = ? and episode = ?', (media_type, media_id, season, episode))
 
 	def batch_erase_bookmark(self, insert_list, action=None):
-		self.executemany('DELETE FROM progress where db_type = ? and media_id = ? and season = ? and episode = ?', insert_list)
+		self.executemany('DELETE FROM progress where db_type = ? and media_id = ? and season IS ? and episode IS ?', insert_list)
 
 	def clear_all_bookmarks(self, media_type):
 		self.execute('DELETE FROM progress WHERE db_type = ?', (media_type,))
-
-	def get_resume_ids(self, media_type):
-		"""Trakt's playback IDs for every resume point of this type (Trakt mode keeps them in its cache)"""
-		return [i[0] for i in self.execute('SELECT resume_id FROM progress WHERE db_type = ?', (media_type,)).fetchall()]
 
 	def watched_status_mark(self, media_type, media_id, action, season=None, episode=None, title='', last_played=None):
 		if action == 'mark_as_watched':

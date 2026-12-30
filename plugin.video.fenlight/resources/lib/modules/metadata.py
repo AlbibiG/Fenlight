@@ -4,10 +4,6 @@ from apis.tmdb_api import movie_details, tvshow_details, season_episodes_details
 from modules.utils import jsondate_to_datetime, subtract_dates
 
 def movie_meta(id_type, media_id, api_key, mpaa_region, current_date, current_time=None):
-	if id_type == 'trakt_dict':
-		if media_id.get('tmdb', None): id_type, media_id = 'tmdb_id', media_id['tmdb']
-		elif media_id.get('imdb', None): id_type, media_id = 'imdb_id', media_id['imdb']
-		else: id_type, media_id = None, None
 	if media_id == None: return None
 	meta = meta_cache.get('movie', id_type, media_id, current_time)
 	if meta: return meta
@@ -133,7 +129,7 @@ def movie_meta(id_type, media_id, api_key, mpaa_region, current_date, current_ti
 	return meta
 
 def tvshow_meta(id_type, media_id, api_key, mpaa_region, current_date, current_time=None):
-	if id_type == 'trakt_dict':
+	if id_type == 'media_ids':
 		if media_id.get('tmdb', None): id_type, media_id = 'tmdb_id', media_id['tmdb']
 		elif media_id.get('imdb', None): id_type, media_id = 'imdb_id', media_id['imdb']
 		elif media_id.get('tvdb', None): id_type, media_id = 'tvdb_id', media_id['tvdb']
@@ -383,12 +379,6 @@ def group_episode_data(details, episode_id=None, season_number=None, episode_num
 	groups = details['groups']
 	episode_data = next(({'season': item['order'], 'episode': i['order'] + 1} for item in groups for i in item['episodes'] if _comparer(i)), None)
 	return episode_data
-
-def movie_meta_external_id(external_source, external_id, api_key):
-	return movie_external_id(external_source, external_id, api_key)
-
-def tvshow_meta_external_id(external_source, external_id, api_key):
-	return tvshow_external_id(external_source, external_id, api_key)
 
 def movie_expiry(current_date, meta):
 	try:

@@ -4,15 +4,6 @@ from modules.kodi_utils import translate_path, get_property, kodi_utc_offset
 def tmdb_api_key():
 	return get_setting('fenlight.tmdb_api', '7025e94b6ec71625d06ff4d38a9f9727')
 
-def trakt_client():
-	return get_setting('fenlight.trakt.client', '')
-
-def trakt_secret():
-	return get_setting('fenlight.trakt.secret', '')
-
-def trakt_user_active():
-	return get_setting('fenlight.trakt.user', 'empty_setting') not in (None, 'empty_setting', '')
-
 def tmdblist_user_active():
 	return get_setting('fenlight.tmdb.account_id', 'empty_setting') not in (None, 'empty_setting', '')
 
@@ -81,9 +72,6 @@ def download_directory(media_type):
 								'image_url': 'fenlight.image_download_directory','image': 'fenlight.image_download_directory', 'premium': 'fenlight.premium_download_directory',
 								None: 'fenlight.premium_download_directory', 'None': False}
 	return translate_path(get_setting(download_directories_dict[media_type]))
-
-def show_unaired_watchlist():
-	return get_setting('fenlight.show_unaired_watchlist', 'true') == 'true'
 
 def auto_start_fenlight():
 	return get_setting('fenlight.auto_start_fenlight', 'false') == 'true'
@@ -156,11 +144,6 @@ def filter_status(filter_type):
 def ignore_results_filter():
 	return int(get_setting('fenlight.results.ignore_filter', '0'))
 
-def trakt_sync_interval():
-	setting = get_setting('fenlight.trakt.sync_interval', '60')
-	interval = int(setting) * 60
-	return setting, interval
-
 def lists_sort_order(setting):
 	return int(get_setting('fenlight.sort.%s' % setting, '0'))
 
@@ -194,7 +177,7 @@ def extras_enable_scrollbars():
 	return get_setting('fenlight.extras.enable_scrollbars', 'true')
 
 def extras_enabled_menus():
-	setting = get_setting('fenlight.extras.enabled', '2000,2050,2051,2052,2053,2054,2055,2056,2057,2058,2059,2060,2061,2062')
+	setting = get_setting('fenlight.extras.enabled', '2000,2050,2051,2052,2053,2055,2056,2057,2059,2060,2061,2062')
 	if setting in ('', None, 'noop', []): return []
 	split_setting = setting.split(',')
 	return [int(i) for i in split_setting]
@@ -209,7 +192,7 @@ def tv_progress_location():
 	return int(get_setting('fenlight.tv_progress_location', '0'))
 
 def check_prescrape_sources(scraper, media_type):
-	if scraper in ('easynews', 'rd_cloud', 'pm_cloud', 'ad_cloud', 'oc_cloud', 'tb_cloud', 'folders'): return get_setting('fenlight.check.%s' % scraper) == 'true'
+	if scraper in ('easynews', 'pm_cloud', 'ad_cloud', 'oc_cloud', 'tb_cloud', 'folders'): return get_setting('fenlight.check.%s' % scraper) == 'true'
 	if get_setting('fenlight.check.%s' % scraper) == 'true' and auto_play(media_type): return True
 	else: return False
 
@@ -242,24 +225,23 @@ def results_sort_order():
 def active_internal_scrapers():
 	settings = ['provider.external', 'provider.easynews', 'provider.folders']
 	settings_append = settings.append
-	for item in [('rd', 'provider.rd_cloud'), ('pm', 'provider.pm_cloud'), ('ad', 'provider.ad_cloud'), ('oc', 'provider.oc_cloud'), ('tb', 'provider.tb_cloud')]:
+	for item in [('pm', 'provider.pm_cloud'), ('ad', 'provider.ad_cloud'), ('oc', 'provider.oc_cloud'), ('tb', 'provider.tb_cloud')]:
 		if enabled_debrids_check(item[0]): settings_append(item[1])
 	active = [i.split('.')[1] for i in settings if get_setting('fenlight.%s' % i) == 'true']
 	return active
 
 def provider_sort_ranks():
 	en_priority = int(get_setting('fenlight.en.priority', '7'))
-	rd_priority = int(get_setting('fenlight.rd.priority', '8'))
 	ad_priority = int(get_setting('fenlight.ad.priority', '9'))
 	pm_priority = int(get_setting('fenlight.pm.priority', '10'))
 	oc_priority = int(get_setting('fenlight.oc.priority', '10'))
 	ed_priority = int(get_setting('fenlight.ed.priority', '10'))
 	tb_priority = int(get_setting('fenlight.tb.priority', '10'))
-	return {'easynews': en_priority, 'real-debrid': rd_priority, 'premiumize.me': pm_priority, 'alldebrid': ad_priority, 'offcloud': oc_priority, 'easydebrid': ed_priority,
-			'torbox': tb_priority, 'rd_cloud': rd_priority, 'pm_cloud': pm_priority, 'ad_cloud': ad_priority, 'oc_cloud': oc_priority, 'tb_cloud': tb_priority, 'folders': 0}
+	return {'easynews': en_priority, 'premiumize.me': pm_priority, 'alldebrid': ad_priority, 'offcloud': oc_priority, 'easydebrid': ed_priority,
+			'torbox': tb_priority, 'pm_cloud': pm_priority, 'ad_cloud': ad_priority, 'oc_cloud': oc_priority, 'tb_cloud': tb_priority, 'folders': 0}
 
 def sort_to_top(provider):
-	sort_to_top_dict = {'folders': 'fenlight.results.sort_folders_first', 'rd_cloud': 'fenlight.results.sort_rdcloud_first', 'pm_cloud': 'fenlight.results.sort_pmcloud_first',
+	sort_to_top_dict = {'folders': 'fenlight.results.sort_folders_first', 'pm_cloud': 'fenlight.results.sort_pmcloud_first',
 						'ad_cloud': 'fenlight.results.sort_adcloud_first', 'oc_cloud': 'fenlight.results.sort_occloud_first', 'tb_cloud': 'fenlight.results.sort_tbcloud_first'}
 	return get_setting(sort_to_top_dict[provider]) == 'true'
 
@@ -275,13 +257,12 @@ def scraping_settings():
 		highlight = get_setting('fenlight.scraper_single_highlight', 'FF008EB2')
 		return {'highlight_type': 1, '4k': highlight, '1080p': highlight, '720p': highlight, 'sd': highlight}
 	easynews_highlight, debrid_cloud_highlight, folders_highlight = '', '', ''
-	rd_highlight, pm_highlight, ad_highlight, oc_highlight, ed_highlight, tb_highlight = '', '', '', '', '', ''
+	pm_highlight, ad_highlight, oc_highlight, ed_highlight, tb_highlight = '', '', '', '', ''
 	highlight_4K, highlight_1080P, highlight_720P, highlight_SD = '', '', '', ''
 	if highlight_type == 0:
 		easynews_highlight = get_setting('fenlight.provider.easynews_highlight', 'FF00B3B2')
 		debrid_cloud_highlight = get_setting('fenlight.provider.debrid_cloud_highlight', 'FF7A01CC')
 		folders_highlight = get_setting('fenlight.provider.folders_highlight', 'FFB36B00')
-		rd_highlight = get_setting('fenlight.provider.rd_highlight', 'FF3C9900')
 		pm_highlight = get_setting('fenlight.provider.pm_highlight', 'FFFF3300')
 		ad_highlight = get_setting('fenlight.provider.ad_highlight', 'FFE6B800')
 		oc_highlight = get_setting('fenlight.provider.oc_highlight', 'FF008EB2')
@@ -292,8 +273,8 @@ def scraping_settings():
 		highlight_1080P = get_setting('fenlight.scraper_1080p_highlight', 'FFE6B800')
 		highlight_720P = get_setting('fenlight.scraper_720p_highlight', 'FF3C9900')
 		highlight_SD = get_setting('fenlight.scraper_SD_highlight', 'FF0166FF')
-	return {'highlight_type': highlight_type, 'real-debrid': rd_highlight, 'premiumize': pm_highlight, 'alldebrid': ad_highlight,
-			'offcloud': oc_highlight, 'easydebrid': ed_highlight, 'torbox': tb_highlight, 'rd_cloud': debrid_cloud_highlight,
+	return {'highlight_type': highlight_type, 'premiumize': pm_highlight, 'alldebrid': ad_highlight,
+			'offcloud': oc_highlight, 'easydebrid': ed_highlight, 'torbox': tb_highlight, 
 			'pm_cloud': debrid_cloud_highlight, 'ad_cloud': debrid_cloud_highlight, 'oc_cloud': debrid_cloud_highlight, 'tb_cloud': debrid_cloud_highlight,
 			'easynews': easynews_highlight, 'folders': folders_highlight, '4k': highlight_4K, '1080p': highlight_1080P, '720p': highlight_720P, 'sd': highlight_SD}
 
@@ -319,9 +300,6 @@ def widget_hide_next_page():
 def widget_hide_watched():
 	return get_setting('fenlight.widget_hide_watched', 'false') == 'true'
 
-def calendar_sort_order():
-	return int(get_setting('fenlight.trakt.calendar_sort_order', '0'))
-
 def utc_offset():
 	offset = kodi_utc_offset()
 	if offset is None: offset = int(get_setting('fenlight.datetime.offset', '0'))
@@ -334,10 +312,8 @@ def media_open_action(media_type):
 	return int(get_setting('fenlight.media_open_action_%s' % media_type, '0'))
 
 def watched_indicators():
-	return int(get_setting('fenlight.watched_indicators', '0'))
-
-def flatten_episodes():
-	return get_setting('fenlight.trakt.flatten_episodes', 'false') == 'true'
+	indicator = int(get_setting('fenlight.watched_indicators', '0'))
+	return indicator if indicator in (0, 2, 3) else 0
 
 def nextep_method():
 	return int(get_setting('fenlight.nextep.method', '0'))

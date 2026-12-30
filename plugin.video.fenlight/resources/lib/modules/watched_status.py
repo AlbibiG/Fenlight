@@ -1,15 +1,13 @@
 from ast import literal_eval
 from threading import Condition, Thread
 from time import monotonic
-from apis.trakt_api import trakt_watched_status_mark, trakt_official_status, trakt_progress, trakt_get_hidden_items
 from caches.base_cache import connect_database, database
-from caches.trakt_cache import clear_trakt_collection_watchlist_data
-from modules.kodi_utils import kodi_progress_background, sleep, get_video_database_path, notification, kodi_refresh, logger, confirm_dialog
+from modules.kodi_utils import kodi_progress_background, get_video_database_path, notification, kodi_refresh, logger, confirm_dialog
 from modules.utils import get_datetime, format_timestamp, adjust_premiered_date, sort_for_article, make_thread_list
 from modules import metadata, settings
 
 def get_database(watched_indicator=None):
-	conn_db = connect_database({0: 'watched_db', 1: 'trakt_db', 2: 'mariadb', 3: 'mariadb_api'}[watched_indicator or settings.watched_indicators()])
+	conn_db = connect_database({0: 'watched_db', 2: 'mariadb', 3: 'mariadb_api'}[watched_indicator or settings.watched_indicators()])
 	if conn_db: return conn_db
 	else: raise Exception('Failed to connect to database.')
 
@@ -17,8 +15,7 @@ def get_database(watched_indicator=None):
 def get_hidden_progress_items(watched_indicators):
 	try:
 		# the stored list comes from the database or the API, so only ever parse it as data, never run it
-		if watched_indicators != 1: return literal_eval(get_database().get_hidden_progress_items()) or []
-		else: return trakt_get_hidden_items('dropped')
+		return literal_eval(get_database().get_hidden_progress_items()) or []
 	except: return []
 
 def update_hidden_progress(media_id):
@@ -26,9 +23,7 @@ def update_hidden_progress(media_id):
 	current_hidden = get_hidden_progress_items(watched_indicators)
 	new_hidden = [i for i in current_hidden if i != int(media_id)]
 	if new_hidden == current_hidden: return
-	if watched_indicators != 1: function = hide_unhide_progress_items
-	else: from apis.trakt_api import hide_unhide_progress_items as function
-	function({'action': 'undrop', 'media_type': 'shows', 'media_id': media_id, 'section': 'dropped', 'refresh': 'false'})
+	hide_unhide_progress_items({'action': 'undrop', 'media_type': 'shows', 'media_id': media_id, 'section': 'dropped', 'refresh': 'false'})
 
 def hide_unhide_progress_items(params):
 	action, media_id, refresh = params['action'], int(params.get('media_id', '0')), params.get('refresh', 'true') == 'true'
@@ -322,13 +317,6 @@ def erase_bookmark(media_type, media_id, season=None, episode=None, refresh='fal
 	try:
 		watched_indicators = settings.watched_indicators()
 		watched_db = get_database(watched_indicators)
-		if watched_indicators == 1:
-			try:
-				if media_type == 'episode': resume_id = get_bookmarks_episode(str(media_id), season, watched_db)[int(episode)]['resume_id']
-				else: resume_id = get_bookmarks_movie()[str(media_id)]['resume_id']
-				sleep(1000)
-				trakt_progress('clear_progress', media_type, media_id, 0, season, episode, resume_id)
-			except: pass
 		watched_db.erase_bookmark(media_type, media_id, season, episode)
 		refresh_container(refresh == 'true')
 	except Exception as e:
@@ -338,16 +326,6 @@ def batch_erase_bookmark(watched_indicators, insert_list, action):
 	try:
 		watched_db = get_database(watched_indicators)
 		modified_list = [(i[0], i[1], i[2], i[3]) for i in insert_list] if action == 'mark_as_watched' else insert_list
-		if watched_indicators == 1:
-			def _process():
-				for i in insert_list:
-					try:
-						resume_id = get_bookmarks_episode(str(i[1]), i[2], watched_db)[int(i[3])]['resume_id']
-						sleep(1000)
-						trakt_progress('clear_progress', i[0], i[1], 0, i[2], i[3], resume_id)
-					except Exception as e:
-						logger('batch_erase_bookmark_process', severity='medium', error_message=str(e))
-			Thread(target=_process).start()
 		watched_db.batch_erase_bookmark(modified_list, action)
 	except Exception as e:
 		logger('batch_erase_bookmark', severity='medium', error_message=str(e))
@@ -363,10 +341,7 @@ def clear_all_progress(params):
 			if not confirm_dialog(heading='Clear Progress', ok_label='Drop All', cancel_label='Cancel', default_control=11,
 					text='Drop all %d shows in progress from your progress lists?[CR]Their watched episodes are kept, and the TV Shows Progress Manager can bring a show back.' % len(media_ids)):
 				return
-			if watched_indicators == 1:
-				from apis.trakt_api import drop_progress_shows
-				drop_progress_shows(media_ids)
-			else: get_database(watched_indicators).hide_progress_items(media_ids)
+			get_database(watched_indicators).hide_progress_items(media_ids)
 		else:
 			label = {'movie': 'movies', 'episode': 'episodes'}[media_type]
 			count = len(get_in_progress_movies(None, None) if media_type == 'movie' else get_in_progress_episodes())
@@ -374,16 +349,6 @@ def clear_all_progress(params):
 			if not confirm_dialog(heading='Clear Progress', text='Clear the progress of all %d %s?' % (count, label), ok_label='Clear All', cancel_label='Cancel', default_control=11):
 				return
 			watched_db = get_database(watched_indicators)
-			if watched_indicators == 1:
-				resume_ids = watched_db.get_resume_ids(media_type)
-				def _clear_trakt():
-					for resume_id in resume_ids:
-						try:
-							trakt_progress('clear_progress', media_type, None, 0, resume_id=resume_id)
-							sleep(1000)
-						except Exception as e:
-							logger('clear_all_progress', severity='medium', error_message=str(e))
-				Thread(target=_clear_trakt).start()
 			watched_db.clear_all_bookmarks(media_type)
 		kodi_refresh()
 	except Exception as e:
@@ -394,15 +359,9 @@ def set_bookmark(params):
 		media_type, tmdb_id, curr_time, total_time = params.get('media_type'), params.get('tmdb_id'), params.get('curr_time'), params.get('total_time')
 		refresh = False if params.get('from_playback', 'false') == 'true' else True
 		title, season, episode = params.get('title'), params.get('season'), params.get('episode')
-		adjusted_current_time = float(curr_time) - 5
-		resume_point = round(adjusted_current_time/float(total_time)*100,1)
 		watched_indicators = settings.watched_indicators()
-		if watched_indicators == 1:
-			if trakt_official_status(media_type) == False: return
-			else: trakt_progress('set_progress', media_type, tmdb_id, resume_point, season, episode, refresh_trakt=True)
-		else:
-			erase_bookmark(media_type, tmdb_id, season, episode)
-			get_database(watched_indicators).set_bookmark(media_type=media_type, media_id=tmdb_id, curr_time=curr_time, total_time=total_time, title=title, season=season, episode=episode)
+		erase_bookmark(media_type, tmdb_id, season, episode)
+		get_database(watched_indicators).set_bookmark(media_type=media_type, media_id=tmdb_id, curr_time=curr_time, total_time=total_time, title=title, season=season, episode=episode)
 		refresh_container(refresh)
 	except Exception as e:
 		logger('set_bookmark', severity='medium', error_message=str(e))
@@ -412,12 +371,6 @@ def mark_movie(params):
 		params['media_type'] = 'movie'
 		refresh, from_playback = params.get('refresh', 'true') == 'true', params.get('from_playback', 'false') == 'true'
 		if from_playback: refresh = False
-		watched_indicators = settings.watched_indicators()
-		if watched_indicators == 1:
-			tmdb_id, action, media_type = params.get('tmdb_id'), params.get('action'), params.get('media_type')
-			if from_playback and trakt_official_status(media_type) == False: sleep(1000)
-			elif not trakt_watched_status_mark(action, 'movies', tmdb_id): return notification('Error')
-			clear_trakt_collection_watchlist_data('watchlist', media_type)
 		watched_status_mark(params)
 		refresh_container(refresh)
 	except Exception as e:
@@ -426,14 +379,9 @@ def mark_movie(params):
 def mark_tvshow(params):
 	try:
 		title, action, tmdb_id = params.get('title', ''), params.get('action'), params.get('tmdb_id')
-		try: tvdb_id = int(params.get('tvdb_id', '0'))
-		except: tvdb_id = 0
 		watched_indicators = settings.watched_indicators()
 		progress_backround = kodi_progress_background()
 		progress_backround.create('[B]Please Wait..[/B]', '')
-		if watched_indicators == 1:
-			if not trakt_watched_status_mark(action, 'shows', tmdb_id, tvdb_id): return notification('Error')
-			clear_trakt_collection_watchlist_data('watchlist', 'tvshow')
 		current_date = get_datetime()
 		insert_list = []
 		insert_append = insert_list.append
@@ -466,12 +414,7 @@ def mark_season(params):
 		insert_list = []
 		insert_append = insert_list.append
 		action, title, tmdb_id = params.get('action'), params.get('title'), params.get('tmdb_id')
-		try: tvdb_id = int(params.get('tvdb_id', '0'))
-		except: tvdb_id = 0
 		watched_indicators = settings.watched_indicators()
-		if watched_indicators == 1:
-			if not trakt_watched_status_mark(action, 'season', tmdb_id, tvdb_id, season): return notification('Error')
-			clear_trakt_collection_watchlist_data('watchlist', 'tvshow')
 		progress_backround = kodi_progress_background()
 		progress_backround.create('[B]Please Wait..[/B]', '')
 		current_date = get_datetime()
@@ -495,19 +438,10 @@ def mark_season(params):
 def mark_episode(params):
 	try:
 		params['media_type'] = 'episode'
-		season, episode = int(params.get('season')), int(params.get('episode'))
-		if season == 0: return notification('Failed')
-		action, media_type = params.get('action'), params.get('media_type')
+		if int(params.get('season')) == 0: return notification('Failed')
 		refresh, from_playback = params.get('refresh', 'true') == 'true', params.get('from_playback', 'false') == 'true'
 		if from_playback: refresh = False
 		tmdb_id = params.get('tmdb_id')
-		try: tvdb_id = int(params.get('tvdb_id', '0'))
-		except: tvdb_id = 0
-		watched_indicators = settings.watched_indicators()
-		if watched_indicators == 1:
-			if from_playback and trakt_official_status(media_type) == False: sleep(1000)
-			elif not trakt_watched_status_mark(action, media_type, tmdb_id, tvdb_id, season, episode): return notification('Error')
-			clear_trakt_collection_watchlist_data('watchlist', 'tvshow')
 		watched_status_mark(params)
 		update_hidden_progress(tmdb_id)
 		refresh_container(refresh)

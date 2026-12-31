@@ -3,6 +3,55 @@ Just like the old Fenlight developed by TikiPeter and forked by AnonyMouse. Exce
 
 To use the queue functionality with Home Assistant, you have to install the script package as well. The script is not necessary if not using queue through Home Assistant.
 
+## Installing
+
+Fen Light needs Kodi 19 or newer.
+
+1. In Kodi, open **Settings > System > Add-ons** and turn on **Unknown sources**.
+2. Open **Settings > File manager > Add source** and enter `https://albibig.github.io/Fenlight/`.
+3. Open **Settings > Add-ons > Install from zip file**, choose that source, then `plugin.video.fenlight`.
+
+`script.fenlight.queue` in the same place is the script package for Home Assistant.
+
+### Updates
+
+Fen Light checks for its own updates. In its settings, under **Manage Addon Updates**, **Update Action** chooses what happens when there is one, and **Update Channel** chooses between **Stable** (finished releases) and **Beta** (test versions that may have bugs).
+
+## Supported services
+
+- **Debrid and Usenet:** Premiumize, AllDebrid, Offcloud, EasyDebrid, TorBox and Easynews
+- **Lists and info:** TMDb, OMDb and RPDb
+- **Watch history:** on the device, in your own MariaDB database, or through the [watch history API](#watch-history-api)
+
+Trakt and Real-Debrid were removed in 1.2.0.
+
+## Playback features
+
+### Subtitles
+
+**Automatic Subtitles**, in the Playback settings, is off until you turn it on. It can always show subtitles, or only when the audio is in another language. Subtitles inside the video are used when they are in your language. Otherwise the best match for your release is downloaded from:
+
+- **TheSubtitleDB**, which needs no account
+- **OpenSubtitles**, which needs a free account from [opensubtitles.com](https://www.opensubtitles.com). Enter its username (not the email address) and password in the Accounts settings, then press **Test Account**. Accounts from opensubtitles.org don't work, and each account has a daily download limit.
+- **OpenSubtitles, Then TheSubtitleDB**, which tries the second when the first finds nothing
+
+### Intros, recaps and credits
+
+These are in the Playback settings and work for episodes whose times are known online:
+
+- **Skip Intros and Recaps** shows a button or skips automatically. **What To Skip** chooses intros, recaps or both.
+- **Show Alert When Credits Start** times the Next Episode alert to the credits.
+- **Ask If Still Watching** pauses a run of episodes after a number of episodes or a length of time. Set the amount to 0 to never ask.
+
+### Trailers
+
+Trailers are in **Extras** for movies and TV shows, and play in the SlyGuy Trailers add-on. The first time you play one, Fen Light offers to install it together with the SlyGuy Repository (slyguy.uk), which keeps it updated. If you already use the YouTube add-on, trailers play there until you install SlyGuy Trailers.
+
+### What is sent online
+
+- **Subtitles:** the IMDb ID, season, episode and language go to TheSubtitleDB or OpenSubtitles. OpenSubtitles also gets your login.
+- **Intros, recaps and credits:** the show, season and episode go to IntroDB and TheIntroDB.
+
 ## Watch history API
 
 The API lets Fen Light keep its watch history in your own MariaDB database through a small web service. Kodi devices then only need the API's address and key, not a database login.
@@ -111,5 +160,6 @@ Enter each device's key as **API Key** in Fen Light on that device. Changes appl
 
 ## Releasing
 
-- **Add-on:** run `python release.py 1.1.31` (with the new version number), then commit and push. It sets the version in `addon.xml`, builds `packages/plugin.video.fenlight-1.1.31.zip` without Python caches or pymysql's tests, points `fen_light_version` and `packages/index.html` at it, and keeps the newest 10 zips for rollback.
+- **Add-on:** run `python release.py 1.1.31` (with the new version number), then commit and push. It sets the version in `addon.xml`, builds `packages/plugin.video.fenlight-1.1.31.zip` without Python caches or pymysql's tests, points `fen_light_version` and `packages/index.html` at it, copies the changelog to `fen_light_changes`, and keeps the newest 10 zips for rollback.
+- **Beta:** on the `beta` branch, run `python release.py 1.1.32~beta1`, then commit and push that branch. Always write `~beta`, never `-beta`. The next finished release removes the beta zips.
 - **API:** run `bash api/build.sh`, then commit the changed `api/` files together with the rebuilt `api/dist/fenlight-api-installer.sh`. Users get it by re-running the install command.

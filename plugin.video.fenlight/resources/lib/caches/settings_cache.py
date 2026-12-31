@@ -567,6 +567,8 @@ def default_settings():
 'ta': 'Tamil', 'th': 'Thai', 'tr': 'Turkish', 'uk': 'Ukrainian', 'vi': 'Vietnamese'}},
 {'setting_id': 'subtitles.source', 'setting_type': 'action', 'setting_default': '0',
 'settings_options': {'0': 'TheSubtitleDB', '1': 'OpenSubtitles', '2': 'OpenSubtitles, Then TheSubtitleDB'}},
+{'setting_id': 'subtitles.notification', 'setting_type': 'action', 'setting_default': '0', 'settings_options': {'0': 'Every Time', '1': 'Only When Downloads Are Low'}},
+{'setting_id': 'subtitles.notify_below', 'setting_type': 'action', 'setting_default': '5', 'min_value': '1', 'max_value': '1000'},
 #==================== Playback Utilities
 {'setting_id': 'playback.limit_resolve', 'setting_type': 'boolean', 'setting_default': 'false'},
 {'setting_id': 'playback.volumecheck_enabled', 'setting_type': 'boolean', 'setting_default': 'false'},

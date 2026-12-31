@@ -60,10 +60,10 @@ def _use_downloaded(player, language):
 	is_episode = player.media_type == 'episode'
 	season, episode = (int(player.season), int(player.episode)) if is_episode else (None, None)
 	source, release = settings.subtitles_source(), player.playing_filename or ''
-	folder = os.path.join(kodi_utils.addon_profile(), 'subtitles')
 	unique = crc32(('%s|%s|%s' % (source, language, release)).encode('utf-8'))
 	filename = '%s%s_%08x.%s.srt' % (player.imdb_id, '_S%02dE%02d' % (season, episode) if is_episode else '', unique, _kodi_code(language))
-	path, found_by, errors = os.path.join(folder, filename), 'Saved', []
+	path, found_by, errors = os.path.join(subtitles_folder(), filename), 'Saved', []
+	remaining = None
 	if not player.imdb_id: return
 	if not os.path.exists(path):
 		content = None
@@ -74,21 +74,39 @@ def _use_downloaded(player, language):
 				for item in results[:provider.max_attempts]:
 					content = _clean(provider.download(item['id']))
 					if content: break
-				if content: found_by = provider.name; break
+				if content:
+					found_by, remaining = provider.name, getattr(provider, 'remaining', None)
+					break
 			except Exception as e:
 				kodi_utils.logger('subtitles %s' % provider_class.name, severity='medium', notify=False, error_message=str(e))
 				errors.append(str(e) if type(e).__name__ == 'OpenSubtitlesError' else '%s could not be reached' % provider_class.name)
 		if not content:
 			if _still_playing(player): kodi_utils.notification(errors[0] if errors else 'No %s subtitles found' % language_name, 4000)
 			return
-		_remove_old(folder)
-		os.makedirs(folder, exist_ok=True)
-		with open(path, 'w', encoding='utf-8', newline='') as f: f.write(content)
+		save(path, content)
 	# a search can outlast a short playback
 	if not _still_playing(player): return
 	player.setSubtitles(path)
 	player.showSubtitles(True)
-	kodi_utils.notification('%s Subtitles (%s)' % (language_name, found_by), 3000)
+	notify(language_name, found_by, remaining)
+
+def subtitles_folder():
+	return os.path.join(kodi_utils.addon_profile(), 'subtitles')
+
+def save(path, content):
+	folder = subtitles_folder()
+	_remove_old(folder)
+	os.makedirs(folder, exist_ok=True)
+	with open(path, 'w', encoding='utf-8', newline='') as f: f.write(content)
+
+def notify(language_name, found_by, remaining):
+	"""remaining: OpenSubtitles downloads left today, None if nothing was downloaded there"""
+	limit = settings.subtitles_notify_below()
+	if limit is None:
+		left = '' if remaining is None else ', %s left today' % remaining
+		kodi_utils.notification('%s Subtitles (%s%s)' % (language_name, found_by, left), 3000)
+	elif remaining is not None and remaining < limit:
+		kodi_utils.notification('%s OpenSubtitles download%s left today' % (remaining or 'No', '' if remaining == 1 else 's'), 4000)
 
 def _providers(source):
 	from apis.subtitledb_api import SubtitleDB
@@ -124,6 +142,11 @@ def rank(results, release, total_time):
 		if item['hearing_impaired']: score -= 0.5
 		return score
 	return sorted(results, key=_score, reverse=True)
+
+def same_release(release, playing):
+	"""Likely in sync: from the same group and kind of release"""
+	found, wanted = _describe(release), _describe(playing)
+	return bool(wanted['group'] and wanted['type']) and all(found[i] == wanted[i] for i in ('group', 'type', 'cuts'))
 
 def _describe(release):
 	name = re.sub(r'\.(mkv|mp4|avi|srt|ts|m2ts)$', '', release.lower().strip())

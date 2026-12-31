@@ -161,6 +161,11 @@ def subtitles_language():
 def subtitles_language_name():
 	return get_setting('fenlight.subtitles.language_name', 'English')
 
+def subtitles_notify_below():
+	# None: a notification for every subtitle, otherwise only with fewer OpenSubtitles downloads left than this
+	if get_setting('fenlight.subtitles.notification', '0') == '0': return None
+	return int(get_setting('fenlight.subtitles.notify_below', '5'))
+
 def subtitles_source():
 	# 0: TheSubtitleDB, 1: OpenSubtitles, 2: OpenSubtitles and TheSubtitleDB when that finds nothing
 	return int(get_setting('fenlight.subtitles.source', '0'))

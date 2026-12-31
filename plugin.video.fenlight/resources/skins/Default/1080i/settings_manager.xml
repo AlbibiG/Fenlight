@@ -2536,6 +2536,23 @@
                           <property name="setting_description">TheSubtitleDB is free and needs no account. OpenSubtitles needs your own free account, which you add in the Accounts settings, and has a daily download limit</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight/?mode=settings_manager.set_from_list&amp;setting_id=subtitles.source)</onclick>
                       </item>
+                      <item>
+                          <visible>Container(2000).HasFocus(70)</visible>
+                          <property name="setting_label">Subtitle Notifications</property>
+                          <property name="setting_type">action</property>
+                          <property name="setting_value">$INFO[Window(10000).Property(fenlight.subtitles.notification_name)]</property>
+                          <property name="setting_description">Choose whether every downloaded subtitle shows a notification, or only when few OpenSubtitles downloads are left today. Problems are always shown</property>
+                          <onclick>RunPlugin(plugin://plugin.video.fenlight/?mode=settings_manager.set_from_list&amp;setting_id=subtitles.notification)</onclick>
+                      </item>
+                      <item>
+                          <visible>Container(2000).HasFocus(70)</visible>
+                          <visible>String.IsEqual(Window(10000).Property(fenlight.subtitles.notification),1)</visible>
+                          <property name="setting_label">    - Notify Below</property>
+                          <property name="setting_type">numeric</property>
+                          <property name="setting_value">$INFO[Window(10000).Property(fenlight.subtitles.notify_below)]</property>
+                          <property name="setting_description">Show a notification when fewer OpenSubtitles downloads than this are left today</property>
+                          <onclick>RunPlugin(plugin://plugin.video.fenlight/?mode=settings_manager.set_numeric&amp;setting_id=subtitles.notify_below)</onclick>
+                      </item>
         <!-- Playback Utilities -->
                       <item>
                           <visible>Container(2000).HasFocus(70)</visible>

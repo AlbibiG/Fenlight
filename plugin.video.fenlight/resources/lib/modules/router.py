@@ -11,6 +11,10 @@ def routing(sys):
 	try:
 		params = dict(parse_qsl(sys.argv[2][1:], keep_blank_values=True))
 		_get = params.get
+		if 'mode' not in params and _get('action') in ('search', 'manualsearch', 'download'):
+			# Kodi's "Download subtitles" window
+			from modules.subtitle_service import run
+			return run(params, int(sys.argv[1]))
 		mode = _get('mode', 'navigator.main')
 		from caches.retired_services import is_retired
 		if is_retired(params):

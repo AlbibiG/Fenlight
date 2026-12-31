@@ -1,12 +1,13 @@
 from caches.meta_cache import meta_cache
 from apis.tmdb_api import movie_details, tvshow_details, season_episodes_details, movie_set_details, movie_external_id, tvshow_external_id, \
 								episode_groups_data, episode_group_details
+from modules.trailers import current_trailer
 from modules.utils import jsondate_to_datetime, subtract_dates
 
 def movie_meta(id_type, media_id, api_key, mpaa_region, current_date, current_time=None):
 	if media_id == None: return None
 	meta = meta_cache.get('movie', id_type, media_id, current_time)
-	if meta: return meta
+	if meta: return current_trailer(meta)
 	try:
 		if id_type in ('tmdb_id', 'imdb_id'): data = movie_details(media_id, api_key)
 		else:
@@ -19,7 +20,7 @@ def movie_meta(id_type, media_id, api_key, mpaa_region, current_date, current_ti
 			else: meta = {'tmdb_id': '0000000', 'imdb_id': media_id, 'tvdb_id': '0000000', 'blank_entry': True}
 			meta_cache.set('movie', id_type, meta, 24, current_time)
 			return meta
-		tmdb_image_url, youtube_url = 'https://image.tmdb.org/t/p/%s%s', 'plugin://plugin.video.youtube/play/?video_id=%s'
+		tmdb_image_url, youtube_url = 'https://image.tmdb.org/t/p/%s%s', 'plugin://slyguy.trailers/play/?video_id=%s'
 		data_get = data.get
 		cast, writer, director, all_trailers, country, country_codes, studio = [], [], [], [], [], [], []
 		mpaa, trailer, spoken_language = '', '', ''
@@ -126,7 +127,7 @@ def movie_meta(id_type, media_id, api_key, mpaa_region, current_date, current_ti
 				'clearlogo': clearlogo, 'landscape': landscape, 'spoken_language': spoken_language, 'keywords': keywords, 'rpdb_poster': rpdb_poster}
 		meta_cache.set('movie', id_type, meta, movie_expiry(current_date, meta), current_time)
 	except: pass
-	return meta
+	return current_trailer(meta)
 
 def tvshow_meta(id_type, media_id, api_key, mpaa_region, current_date, current_time=None):
 	if id_type == 'media_ids':
@@ -136,7 +137,7 @@ def tvshow_meta(id_type, media_id, api_key, mpaa_region, current_date, current_t
 		else: id_type, media_id = None, None
 	if media_id == None: return None
 	meta = meta_cache.get('tvshow', id_type, media_id, current_time)
-	if meta: return meta
+	if meta: return current_trailer(meta)
 	try:
 		if id_type == 'tmdb_id': data = tvshow_details(media_id, api_key)
 		else:
@@ -149,7 +150,7 @@ def tvshow_meta(id_type, media_id, api_key, mpaa_region, current_date, current_t
 			else: meta = {'tmdb_id': '0000000', 'imdb_id': 'tt0000000', 'tvdb_id': media_id, 'blank_entry': True}
 			meta_cache.set('tvshow', id_type, meta, 24, current_time)
 			return meta
-		tmdb_image_url, youtube_url = 'https://image.tmdb.org/t/p/%s%s', 'plugin://plugin.video.youtube/play/?video_id=%s'
+		tmdb_image_url, youtube_url = 'https://image.tmdb.org/t/p/%s%s', 'plugin://slyguy.trailers/play/?video_id=%s'
 		data_get = data.get
 		cast, writer, director, studio, all_trailers, country, country_codes = [], [], [], [], [], [], []
 		mpaa, trailer, spoken_language = '', '', ''
@@ -260,7 +261,7 @@ def tvshow_meta(id_type, media_id, api_key, mpaa_region, current_date, current_t
 				'landscape': landscape, 'spoken_language': spoken_language, 'keywords': keywords, 'rpdb_poster': rpdb_poster}
 		meta_cache.set('tvshow', id_type, meta, tvshow_expiry(current_date, meta), current_time)
 	except: pass
-	return meta
+	return current_trailer(meta)
 
 def movieset_meta(media_id, api_key, current_time=None):
 	if media_id == None: return None

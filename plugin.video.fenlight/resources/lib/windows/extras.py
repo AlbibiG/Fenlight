@@ -11,6 +11,7 @@ from modules.utils import change_image_resolution, adjust_premiered_date, get_da
 from modules.meta_lists import networks, movie_genres, tvshow_genres
 from modules.metadata import movieset_meta, episodes_meta, movie_meta, tvshow_meta
 from modules.episode_tools import EpisodeTools
+from modules.trailers import trailer_url
 # logger = kodi_utils.logger
 
 class Extras(BaseDialog):
@@ -86,7 +87,7 @@ class Extras(BaseDialog):
 				return window_manager(self)
 			elif self.control_id == Extras.videos_id:
 				self.set_current_params(set_starting_position=False)
-				self.window_player_url = 'plugin://plugin.video.youtube/play/?video_id=%s' % chosen_var
+				self.window_player_url = trailer_url(chosen_var)
 				return window_player(self)
 			elif self.control_id in self.text_list_ids:
 				if self.control_id == Extras.parentsguide_id: return self.show_text_media(text=chosen_var)

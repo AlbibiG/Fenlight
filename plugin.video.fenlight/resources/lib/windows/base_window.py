@@ -118,13 +118,14 @@ def window_player(obj):
 		while waited < 45 and not kodi_monitor.abortRequested():
 			if player.isPlayingVideo(): return True
 			kodi_utils.sleep(100)
-			# time spent on a question doesn't count, such as the setup of YouTube on its first start
-			if not any(kodi_utils.get_visibility('Window.IsVisible(%s)' % i) for i in ('yesnodialog', 'selectdialog', 'okdialog', 'virtualkeyboard')): waited += 0.1
+			# time spent on a question doesn't count, such as what SlyGuy Trailers asks on its first start
+			if not any(kodi_utils.get_visibility('Window.IsVisible(%s)' % i) for i in ('yesnodialog', 'selectdialog', 'okdialog', 'progressdialog', 'virtualkeyboard')): waited += 0.1
 		return False
 	try:
 		window_player_url = obj.window_player_url
-		if 'plugin.video.youtube' in window_player_url:
-			if not kodi_utils.youtube_ready(): return
+		if 'slyguy.trailers' in window_player_url:
+			from modules.trailers import ready as trailers_ready
+			if not trailers_ready(): return
 		kodi_utils.clear_property('fenlight.window_loaded')
 		current_params = obj.current_params
 		player = kodi_utils.kodi_player()

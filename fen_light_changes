@@ -1,4 +1,8 @@
-[COLOR dodgerblue][B]Version 1.2.1~beta2[/B][/COLOR]
+[COLOR dodgerblue][B]Version 1.2.1~beta3[/B][/COLOR]
+- [FEATURE] Added "Automatic Subtitles" for movies and episodes, off by default. Choose Always, or only when the audio is in another language. Subtitles inside the video are used when it has your language, otherwise the best match for your release is downloaded.
+- [FEATURE] Subtitles can be downloaded from TheSubtitleDB, which needs no account, from OpenSubtitles, or from OpenSubtitles first and then TheSubtitleDB.
+- [FEATURE] Added OpenSubtitles to the Accounts settings. It needs a free account and API key from opensubtitles.com. "Test Account" checks them and shows how many downloads you have left today.
+- [CODE] Only the IMDb ID, season, episode and language are sent when searching for subtitles. Downloaded subtitles are kept for 14 days so replaying a video does not download them again.
 - [FEATURE] Added "Skip Intros and Recaps" for episodes. Shows a button when one starts, or skips it automatically. Can be turned off.
 - [FEATURE] Added "What To Skip": intros only, recaps only, both with a separate button for each, or both together. Together only skips both at once when one directly follows the other, so no scene between them is missed.
 - [FEATURE] The Next Episode alert can now appear when the credits start. Chapters or the percentage of playback are used when the credits time isn't known.

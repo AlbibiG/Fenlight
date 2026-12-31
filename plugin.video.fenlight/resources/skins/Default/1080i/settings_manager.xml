@@ -1234,6 +1234,55 @@
                           <property name="setting_description">Enter here your OMDb API key. This will allow you to utilize extra ratings information in Fen Lights Extras window</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight/?mode=settings_manager.set_string&amp;setting_id=omdb_api)</onclick>
                       </item>
+        <!-- OpenSubtitles -->
+                      <item>
+                          <visible>Container(2000).HasFocus(50)</visible>
+                          <property name="setting_label">OpenSubtitles</property>
+                          <property name="setting_type">separator</property>
+                          <onclick>noop</onclick>
+                      </item>
+                      <item>
+                          <visible>Container(2000).HasFocus(50)</visible>
+                          <property name="setting_label">API Key</property>
+                          <property name="setting_type">numeric</property>
+                          <property name="setting_value">$INFO[Window(10000).Property(fenlight.opensubtitles.api_key)]</property>
+                          <property name="setting_description">Enter your OpenSubtitles.com API key. Log in at opensubtitles.com, open API Consumers in your profile and make a new consumer. It is free</property>
+                          <onclick>RunPlugin(plugin://plugin.video.fenlight/?mode=settings_manager.set_string&amp;setting_id=opensubtitles.api_key)</onclick>
+                      </item>
+                      <item>
+                          <visible>Container(2000).HasFocus(50)</visible>
+                          <property name="setting_label">Username</property>
+                          <property name="setting_type">numeric</property>
+                          <property name="setting_value">$INFO[Window(10000).Property(fenlight.opensubtitles.username)]</property>
+                          <property name="setting_description">Enter the username of your OpenSubtitles.com account, not your email address</property>
+                          <onclick>RunPlugin(plugin://plugin.video.fenlight/?mode=settings_manager.set_string&amp;setting_id=opensubtitles.username)</onclick>
+                      </item>
+                      <item>
+                          <visible>Container(2000).HasFocus(50)</visible>
+                          <visible>String.IsEqual(Window(10000).Property(fenlight.opensubtitles.password),empty_setting)</visible>
+                          <property name="setting_label">Password</property>
+                          <property name="setting_type">numeric</property>
+                          <property name="setting_value">$INFO[Window(10000).Property(fenlight.opensubtitles.password)]</property>
+                          <property name="setting_description">Enter the password of your OpenSubtitles.com account</property>
+                          <onclick>RunPlugin(plugin://plugin.video.fenlight/?mode=settings_manager.set_string&amp;setting_id=opensubtitles.password)</onclick>
+                      </item>
+                      <item>
+                          <visible>Container(2000).HasFocus(50)</visible>
+                          <visible>!String.IsEqual(Window(10000).Property(fenlight.opensubtitles.password),empty_setting)</visible>
+                          <property name="setting_label">Password</property>
+                          <property name="setting_type">numeric</property>
+                          <property name="setting_value">********</property>
+                          <property name="setting_description">Enter the password of your OpenSubtitles.com account</property>
+                          <onclick>RunPlugin(plugin://plugin.video.fenlight/?mode=settings_manager.set_string&amp;setting_id=opensubtitles.password)</onclick>
+                      </item>
+                      <item>
+                          <visible>Container(2000).HasFocus(50)</visible>
+                          <property name="setting_label">Test Account...</property>
+                          <property name="setting_type">action</property>
+                          <property name="setting_value">...</property>
+                          <property name="setting_description">Check that your OpenSubtitles API key, username and password work, and see how many downloads you have left today</property>
+                          <onclick>RunPlugin(plugin://plugin.video.fenlight/?mode=opensubtitles_test)</onclick>
+                      </item>
         <!-- RPDb -->
                       <item>
                           <visible>Container(2000).HasFocus(50)</visible>
@@ -2407,6 +2456,39 @@
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.auto_resume_episode_name)]</property>
                           <property name="setting_description">Choose when Fen Light will automatically resume playback of an in-progress Episode</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight/?mode=settings_manager.set_from_list&amp;setting_id=auto_resume_episode)</onclick>
+                      </item>
+        <!-- Subtitles -->
+                      <item>
+                          <visible>Container(2000).HasFocus(70)</visible>
+                          <property name="setting_label">Subtitles</property>
+                          <property name="setting_type">separator</property>
+                          <onclick>noop</onclick>
+                      </item>
+                      <item>
+                          <visible>Container(2000).HasFocus(70)</visible>
+                          <property name="setting_label">Automatic Subtitles</property>
+                          <property name="setting_type">action</property>
+                          <property name="setting_value">$INFO[Window(10000).Property(fenlight.subtitles.auto_name)]</property>
+                          <property name="setting_description">Turn on subtitles by itself during playback. Subtitles inside the video are used when it has your language, otherwise they are downloaded. Choose Always, or only when the audio is in another language</property>
+                          <onclick>RunPlugin(plugin://plugin.video.fenlight/?mode=settings_manager.set_from_list&amp;setting_id=subtitles.auto)</onclick>
+                      </item>
+                      <item>
+                          <visible>Container(2000).HasFocus(70)</visible>
+                          <visible>!String.IsEqual(Window(10000).Property(fenlight.subtitles.auto),0)</visible>
+                          <property name="setting_label">    - Language</property>
+                          <property name="setting_type">action</property>
+                          <property name="setting_value">$INFO[Window(10000).Property(fenlight.subtitles.language_name)]</property>
+                          <property name="setting_description">Choose the language of your subtitles</property>
+                          <onclick>RunPlugin(plugin://plugin.video.fenlight/?mode=settings_manager.set_from_list&amp;setting_id=subtitles.language)</onclick>
+                      </item>
+                      <item>
+                          <visible>Container(2000).HasFocus(70)</visible>
+                          <visible>!String.IsEqual(Window(10000).Property(fenlight.subtitles.auto),0)</visible>
+                          <property name="setting_label">    - Download From</property>
+                          <property name="setting_type">action</property>
+                          <property name="setting_value">$INFO[Window(10000).Property(fenlight.subtitles.source_name)]</property>
+                          <property name="setting_description">TheSubtitleDB is free and needs no account. OpenSubtitles needs your own account and API key, which you add in the Accounts settings, and has a daily download limit</property>
+                          <onclick>RunPlugin(plugin://plugin.video.fenlight/?mode=settings_manager.set_from_list&amp;setting_id=subtitles.source)</onclick>
                       </item>
         <!-- Playback Utilities -->
                       <item>

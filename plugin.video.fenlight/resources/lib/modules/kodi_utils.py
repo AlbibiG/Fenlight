@@ -387,6 +387,15 @@ def jsonrpc_get_addons(_type, properties=['thumbnail', 'name']):
 	results = get_jsonrpc(command).get('addons')
 	return results
 
+def jsonrpc_player_properties(properties):
+	try:
+		player_id = next(i['playerid'] for i in get_jsonrpc({'jsonrpc': '2.0', 'id': 1, 'method': 'Player.GetActivePlayers'}) if i['type'] == 'video')
+		return get_jsonrpc({'jsonrpc': '2.0', 'id': 1, 'method': 'Player.GetProperties', 'params': {'playerid': player_id, 'properties': list(properties)}})
+	except: return None
+
+def two_letter_language(language):
+	return xbmc.convertLanguage(language, xbmc.ISO_639_1).lower() if language else ''
+
 def jsonrpc_get_system_setting(setting_id, setting_value=''):
 	command = {'jsonrpc': '2.0', 'id': 1, 'method': 'Settings.GetSettingValue', 'params': {'setting': setting_id}}
 	try: result = get_jsonrpc(command)['value']

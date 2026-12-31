@@ -114,6 +114,9 @@ class FenLightPlayer(xbmc.Player):
                     if not ensure_dialog_dead:
                         ensure_dialog_dead = True
                         self.playback_close_dialogs()
+                        if st.subtitles_auto():
+                            from modules.subtitles import run as run_subtitles
+                            Thread(target=run_subtitles, args=(self,)).start()
                     ku.sleep(1000)
                     self.current_point = round(float(self.curr_time/self.total_time * 100), 1)
                     if history_worker:

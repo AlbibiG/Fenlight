@@ -151,6 +151,20 @@ def skip_segments():
 	# 0: intros only, 1: recaps only, 2: both, asking for each, 3: both at once when one follows the other
 	return int(get_setting('fenlight.skip_segments', '2'))
 
+def subtitles_auto():
+	# 0: off, 1: always, 2: when the audio is in another language
+	return int(get_setting('fenlight.subtitles.auto', '0'))
+
+def subtitles_language():
+	return get_setting('fenlight.subtitles.language', 'en')
+
+def subtitles_language_name():
+	return get_setting('fenlight.subtitles.language_name', 'English')
+
+def subtitles_source():
+	# 0: TheSubtitleDB, 1: OpenSubtitles, 2: OpenSubtitles and TheSubtitleDB when that finds nothing
+	return int(get_setting('fenlight.subtitles.source', '0'))
+
 def still_watching_limits():
 	# (episodes, minutes) without touching the remote, only one of them is used. 0: never ask
 	if get_setting('fenlight.still_watching_method', '0') == '1': return 0, int(get_setting('fenlight.still_watching_minutes', '120'))

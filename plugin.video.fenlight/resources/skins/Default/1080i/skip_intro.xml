@@ -4,12 +4,12 @@
     <animation effect="fade" end="100" time="400">WindowOpen</animation>
     <controls>
         <control type="button" id="10">
-            <description>Skip Intro</description>
-            <left>1640</left>
+            <description>Skip</description>
+            <left>1520</left>
             <top>880</top>
-            <width>220</width>
+            <width>340</width>
             <height>70</height>
-            <label>[B]Skip Intro[/B]</label>
+            <label>[B]$INFO[Window.Property(skip_label)][/B]</label>
             <font>font12</font> <!-- FENLIGHT_26 -->
             <textcolor>FFCCCCCC</textcolor>
             <focusedcolor>FF1F2020</focusedcolor>

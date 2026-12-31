@@ -537,8 +537,12 @@ def default_settings():
 {'setting_id': 'autoscrape_next_window_percentage', 'setting_type': 'action', 'setting_default': '95', 'min_value': '75', 'max_value': '99'},
 {'setting_id': 'autoscrape_use_credits', 'setting_type': 'boolean', 'setting_default': 'true'},
 {'setting_id': 'autoscrape_use_chapters', 'setting_type': 'boolean', 'setting_default': 'true'},
+{'setting_id': 'still_watching_method', 'setting_type': 'action', 'setting_default': '0', 'settings_options': {'0': 'Number of Episodes', '1': 'Time Limit'}},
+{'setting_id': 'still_watching_minutes', 'setting_type': 'action', 'setting_default': '120', 'min_value': '0', 'max_value': '720'},
 {'setting_id': 'still_watching', 'setting_type': 'action', 'setting_default': '4', 'min_value': '0', 'max_value': '20'},
 {'setting_id': 'skip_intro', 'setting_type': 'action', 'setting_default': '1', 'settings_options': {'0': 'Off', '1': 'Show Button', '2': 'Automatic'}},
+{'setting_id': 'skip_segments', 'setting_type': 'action', 'setting_default': '2',
+'settings_options': {'0': 'Intros Only', '1': 'Recaps Only', '2': 'Both - Ask Separately', '3': 'Both - Together'}},
 {'setting_id': 'auto_resume_episode', 'setting_type': 'action', 'setting_default': '0', 'settings_options': {'0': 'Never', '1': 'Always', '2': 'Autoplay Only'}},
 #==================== Playback Utilities
 {'setting_id': 'playback.limit_resolve', 'setting_type': 'boolean', 'setting_default': 'false'},

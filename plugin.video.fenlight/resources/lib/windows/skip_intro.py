@@ -9,6 +9,7 @@ class SkipIntro(BaseDialog):
 	def __init__(self, *args, **kwargs):
 		BaseDialog.__init__(self, *args)
 		self.end_time = kwargs.get('end_time')
+		self.setProperty('skip_label', 'Skip %s' % kwargs.get('label', 'Intro'))
 		self.selected, self.closed = False, False
 
 	def onInit(self):

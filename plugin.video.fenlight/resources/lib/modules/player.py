@@ -119,7 +119,7 @@ class FenLightPlayer(xbmc.Player):
                     if history_worker:
                         params = self.create_params({'started': media_started})
                         history_worker.update(params)
-                    if self.skip_intro and not self.intro_handled: self.check_intro()
+                    if self.skip_intro: self.check_skip()
                     queue_has_items = playback_queue.has_items()
                     if queue_has_items and not any((self.autoplay_nextep, self.autoscrape_nextep)):
                         self.set_queue_mode_override(playback_queue.peek())
@@ -286,7 +286,7 @@ class FenLightPlayer(xbmc.Player):
         except: pass
 
     def start_segments_lookup(self):
-        """Look up when the intro and credits are, without holding up playback"""
+        """Look up when the recap, intro and credits are, without holding up playback"""
         if self.media_type != 'episode' or not self.imdb_id: return
         self.skip_intro = st.skip_intro()
         use_credits = (self.autoplay_nextep and st.use_credits_timing('autoplay')) or (self.autoscrape_nextep and st.use_credits_timing('autoscrape'))
@@ -300,25 +300,41 @@ class FenLightPlayer(xbmc.Player):
         self.segments_ready = False
         Thread(target=_lookup).start()
 
-    def check_intro(self):
-        intro = self.segments.get('intro')
-        if not intro: return
-        start, end = intro
-        if end >= self.total_time: self.intro_handled = True
-        elif start <= self.getTime() < end - 3:
-            # once per playback, so going back to watch the intro is possible
-            self.intro_handled = True
-            if self.skip_intro == 2:
-                self.seekTime(end)
-                ku.notification('Skipped Intro', 2000)
-            else: Thread(target=self.skip_intro_button, args=(end,)).start()
+    def segments_to_skip(self):
+        """[(label, start, end)] of the recap and intro, as chosen in settings"""
+        choice, both_joined_gap = st.skip_segments(), 5
+        wanted = {0: ('intro',), 1: ('recap',)}.get(choice, ('recap', 'intro'))
+        found = [(i.capitalize(), *self.segments[i]) for i in wanted if self.segments.get(i)]
+        found = sorted([i for i in found if i[2] < self.total_time], key=lambda i: i[1])
+        # there is often a scene between them, so only skip both at once when one follows the other
+        if choice == 3 and len(found) == 2 and found[1][1] - found[0][2] <= both_joined_gap:
+            return [('Recap & Intro', found[0][1], max(found[0][2], found[1][2]))]
+        return found
 
-    def skip_intro_button(self, end):
-        from windows.base_window import open_window
-        pressed = open_window(('windows.skip_intro', 'SkipIntro'), 'skip_intro.xml', end_time=end)
+    def check_skip(self):
+        if not self.segments_ready or self.skip_button_open: return
+        if self.skip_pending is None: self.skip_pending = self.segments_to_skip()
+        if not self.skip_pending: return
+        curr_time = self.getTime()
+        segment = next((i for i in self.skip_pending if i[1] <= curr_time < i[2] - 3), None)
+        if not segment: return
+        # once each per playback, so going back to watch one is possible
+        self.skip_pending.remove(segment)
+        label, start, end = segment
+        if self.skip_intro == 2:
+            self.seekTime(end)
+            ku.notification('Skipped %s' % label, 2000)
+        else:
+            self.skip_button_open = True
+            Thread(target=self.show_skip_button, args=(label, end)).start()
+
+    def show_skip_button(self, label, end):
         try:
+            from windows.base_window import open_window
+            pressed = open_window(('windows.skip_intro', 'SkipIntro'), 'skip_intro.xml', label=label, end_time=end)
             if pressed is True and self._owns_playback_session() and self.isPlayingVideo(): self.seekTime(end)
         except: pass
+        finally: self.skip_button_open = False
 
     def credits_start(self):
         # a different cut of the episode can make these wrong, so only believe credits near the end
@@ -351,7 +367,7 @@ class FenLightPlayer(xbmc.Player):
             self.meta_get, self.kodi_monitor, self.playback_percent = self.meta.get, ku.kodi_monitor(), self.sources_object.playback_percent or 0.0
             self.playing_filename = self.sources_object.playing_filename
             self.media_marked, self.nextep_info_gathered, self.nextep_started = False, False, False
-            self.segments, self.segments_ready, self.skip_intro, self.intro_handled = {}, True, 0, False
+            self.segments, self.segments_ready, self.skip_intro, self.skip_pending, self.skip_button_open = {}, True, 0, None, False
             self.current_point = 0.0
             self.playback_successful, self.cancel_all_playback = None, False
             self.playing_item = self.sources_object.playing_item

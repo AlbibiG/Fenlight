@@ -1,8 +1,9 @@
-[COLOR dodgerblue][B]Version 1.2.1~beta1[/B][/COLOR]
-- [FEATURE] Added "Skip Intro" for episodes. Shows a button when the intro starts, or skips it automatically. Can be turned off.
+[COLOR dodgerblue][B]Version 1.2.1~beta2[/B][/COLOR]
+- [FEATURE] Added "Skip Intros and Recaps" for episodes. Shows a button when one starts, or skips it automatically. Can be turned off.
+- [FEATURE] Added "What To Skip": intros only, recaps only, both with a separate button for each, or both together. Together only skips both at once when one directly follows the other, so no scene between them is missed.
 - [FEATURE] The Next Episode alert can now appear when the credits start. Chapters or the percentage of playback are used when the credits time isn't known.
-- [FEATURE] Added "Ask If Still Watching". After 4 episodes in a row without touching the remote, Fen Light asks before playing another. Change the number, or set it to 0 to never ask.
-- [CODE] Intro and credits times come from IntroDB and TheIntroDB. Only the show, season and episode are sent. No account is needed, and not every episode is covered.
+- [FEATURE] Added "Ask If Still Watching". When episodes keep playing without anyone touching the remote, Fen Light asks before playing another. Choose a number of episodes (default 4) or a time limit in minutes, or set it to 0 to never ask.
+- [CODE] Intro, recap and credits times come from IntroDB and TheIntroDB. Only the show, season and episode are sent. No account is needed, and not every episode is covered.
 - [BUG] Fixed the Next Episode window failing to open for movies in the playback queue.
 
 [COLOR dodgerblue][B]Version 1.2.0[/B][/COLOR]

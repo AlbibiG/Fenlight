@@ -2359,19 +2359,46 @@
                       </item>
                       <item>
                           <visible>Container(2000).HasFocus(70)</visible>
-                          <property name="setting_label">Skip Intro</property>
+                          <property name="setting_label">Skip Intros and Recaps</property>
                           <property name="setting_type">action</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.skip_intro_name)]</property>
-                          <property name="setting_description">Choose what happens when the intro of an episode starts. Show a button to skip it, or skip it automatically. Intro times are looked up online and are not available for every episode. Only the show, season and episode are sent, to IntroDB and TheIntroDB</property>
+                          <property name="setting_description">Choose what happens when the intro or recap of an episode starts. Show a button to skip it, or skip it automatically. The times are looked up online and are not available for every episode. Only the show, season and episode are sent, to IntroDB and TheIntroDB</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight/?mode=settings_manager.set_from_list&amp;setting_id=skip_intro)</onclick>
                       </item>
                       <item>
                           <visible>Container(2000).HasFocus(70)</visible>
-                          <property name="setting_label">Ask If Still Watching After (Episodes)</property>
+                          <visible>!String.IsEqual(Window(10000).Property(fenlight.skip_intro),0)</visible>
+                          <property name="setting_label">    - What To Skip</property>
+                          <property name="setting_type">action</property>
+                          <property name="setting_value">$INFO[Window(10000).Property(fenlight.skip_segments_name)]</property>
+                          <property name="setting_description">Choose to skip intros, recaps, or both. Ask Separately treats each one by itself. Together skips both at once when one directly follows the other. When there is a scene between them, they are still skipped one at a time so you do not miss it</property>
+                          <onclick>RunPlugin(plugin://plugin.video.fenlight/?mode=settings_manager.set_from_list&amp;setting_id=skip_segments)</onclick>
+                      </item>
+                      <item>
+                          <visible>Container(2000).HasFocus(70)</visible>
+                          <property name="setting_label">Ask If Still Watching Based On</property>
+                          <property name="setting_type">action</property>
+                          <property name="setting_value">$INFO[Window(10000).Property(fenlight.still_watching_method_name)]</property>
+                          <property name="setting_description">When episodes keep playing by themselves without the remote being touched, Fen Light asks if you are still watching. With no answer, the next episode does not play. Choose whether to ask after a number of episodes or after a length of time</property>
+                          <onclick>RunPlugin(plugin://plugin.video.fenlight/?mode=settings_manager.set_from_list&amp;setting_id=still_watching_method)</onclick>
+                      </item>
+                      <item>
+                          <visible>Container(2000).HasFocus(70)</visible>
+                          <visible>!String.IsEqual(Window(10000).Property(fenlight.still_watching_method),1)</visible>
+                          <property name="setting_label">    - Ask After (Episodes)</property>
                           <property name="setting_type">numeric</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.still_watching)]</property>
-                          <property name="setting_description">When this many episodes in a row have played by themselves without the remote being touched, Fen Light asks if you are still watching. With no answer, the next episode does not play. Set to 0 to never ask</property>
+                          <property name="setting_description">Ask after this many episodes in a row have played without the remote being touched. Set to 0 to never ask</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight/?mode=settings_manager.set_numeric&amp;setting_id=still_watching)</onclick>
+                      </item>
+                      <item>
+                          <visible>Container(2000).HasFocus(70)</visible>
+                          <visible>String.IsEqual(Window(10000).Property(fenlight.still_watching_method),1)</visible>
+                          <property name="setting_label">    - Ask After (Minutes)</property>
+                          <property name="setting_type">numeric</property>
+                          <property name="setting_value">$INFO[Window(10000).Property(fenlight.still_watching_minutes)]</property>
+                          <property name="setting_description">Ask once this many minutes have passed without the remote being touched. Fen Light asks near the end of the episode that is playing, never in the middle of one. Set to 0 to never ask</property>
+                          <onclick>RunPlugin(plugin://plugin.video.fenlight/?mode=settings_manager.set_numeric&amp;setting_id=still_watching_minutes)</onclick>
                       </item>
                       <item>
                           <visible>Container(2000).HasFocus(70)</visible>

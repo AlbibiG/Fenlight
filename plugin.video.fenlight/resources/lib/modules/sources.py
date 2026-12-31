@@ -662,17 +662,18 @@ class Sources():
 		except: return False
 
 	def still_watching_check_due(self):
-		"""True when enough episodes in a row played by themselves without anyone touching the remote"""
-		limit = settings.still_watching_episodes()
-		if not limit: return False
+		"""True when episodes kept playing by themselves, without anyone touching the remote, for the chosen number or time"""
+		max_episodes, max_minutes = settings.still_watching_limits()
+		if not max_episodes and not max_minutes: return False
 		try:
-			played_for = time.time() - float(kodi_utils.get_property('fenlight.playback_started'))
+			played_for, idle = time.time() - float(kodi_utils.get_property('fenlight.playback_started')), kodi_utils.idle_time()
+			count, seconds = json.loads(kodi_utils.get_property('fenlight.still_watching_count') or '[0, 0]')
 			# starting playback can count as activity in Kodi, so ignore the first half minute
-			untouched = kodi_utils.idle_time() >= played_for - 30
-			count = int(kodi_utils.get_property('fenlight.still_watching_count') or '0') + 1 if untouched else 0
+			if idle >= played_for - 30: count, seconds = count + 1, seconds + played_for
+			else: count, seconds = 0, idle
 		except: return False
-		due = count >= limit
-		kodi_utils.set_property('fenlight.still_watching_count', '0' if due else str(count))
+		due = count >= max_episodes if max_episodes else seconds >= max_minutes * 60
+		kodi_utils.set_property('fenlight.still_watching_count', json.dumps([0, 0] if due else [count, seconds]))
 		return due
 
 	def random_continual_handler(self):

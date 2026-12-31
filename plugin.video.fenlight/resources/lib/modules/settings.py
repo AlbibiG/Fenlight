@@ -147,9 +147,14 @@ def skip_intro():
 	# 0: off, 1: show a button, 2: automatic
 	return int(get_setting('fenlight.skip_intro', '1'))
 
-def still_watching_episodes():
-	# 0: never ask
-	return int(get_setting('fenlight.still_watching', '4'))
+def skip_segments():
+	# 0: intros only, 1: recaps only, 2: both, asking for each, 3: both at once when one follows the other
+	return int(get_setting('fenlight.skip_segments', '2'))
+
+def still_watching_limits():
+	# (episodes, minutes) without touching the remote, only one of them is used. 0: never ask
+	if get_setting('fenlight.still_watching_method', '0') == '1': return 0, int(get_setting('fenlight.still_watching_minutes', '120'))
+	return int(get_setting('fenlight.still_watching', '4')), 0
 
 def filter_status(filter_type):
 	return int(get_setting('fenlight.filter.%s' % filter_type, '0'))

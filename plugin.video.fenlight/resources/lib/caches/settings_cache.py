@@ -348,7 +348,7 @@ def default_settings():
 {'setting_id': 'rpdb_enabled', 'setting_type': 'action', 'setting_default': '0', 'settings_options': {'0': 'None', '1': 'Movies', '2': 'TV Shows', '3': 'Both'}},
 #==================== Context Menu
 {'setting_id': 'context_menu.order', 'setting_type': 'string',
-'setting_default': 'extras,options,playback_options,browse_set_season,recommended,more_like_this,personal_manager,tmdb_manager,' \
+'setting_default': 'extras,options,calendar,playback_options,browse_set_season,recommended,more_like_this,personal_manager,tmdb_manager,' \
 'favorites_manager,queue,mark_watched,exit,refresh,reload'},
 #==================== General
 {'setting_id': 'paginate.lists', 'setting_type': 'action', 'setting_default': '0', 'settings_options': {'0': 'Off', '1': 'Within Addon Only', '2': 'Widgets Only', '3': 'Both'}},
@@ -390,6 +390,10 @@ def default_settings():
 {'setting_id': 'nextep.include_airdate', 'setting_type': 'boolean', 'setting_default': 'false'},
 {'setting_id': 'nextep.airing_today', 'setting_type': 'boolean', 'setting_default': 'false'},
 {'setting_id': 'nextep.include_unaired', 'setting_type': 'boolean', 'setting_default': 'false'},
+#==================== Episode Calendar
+{'setting_id': 'calendar.previous_days', 'setting_type': 'action', 'setting_default': '1', 'min_value': '0', 'max_value': '30'},
+{'setting_id': 'calendar.future_days', 'setting_type': 'action', 'setting_default': '14', 'min_value': '1', 'max_value': '90'},
+{'setting_id': 'calendar.sort_order', 'setting_type': 'action', 'setting_default': '0', 'settings_options': {'0': 'Earliest First', '1': 'Latest First'}},
 
 
 #=====================================================================================#
@@ -411,6 +415,9 @@ def default_settings():
 {'setting_id': 'opensubtitles.session', 'setting_type': 'string', 'setting_default': 'empty_setting'},
 #==================== RPDb
 {'setting_id': 'rpdb_api', 'setting_type': 'string', 'setting_default': 'empty_setting'},
+#==================== Account Expiry
+{'setting_id': 'account_expiry_days', 'setting_type': 'action', 'setting_default': '7', 'min_value': '0', 'max_value': '30'},
+{'setting_id': 'account_expiry_warned', 'setting_type': 'string', 'setting_default': '{}'},
 #==================== Premiumize
 {'setting_id': 'pm.token', 'setting_type': 'string', 'setting_default': 'empty_setting'},
 {'setting_id': 'pm.enabled', 'setting_type': 'boolean', 'setting_default': 'false'},

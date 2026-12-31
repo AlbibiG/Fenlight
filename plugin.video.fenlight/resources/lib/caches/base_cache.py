@@ -1,3 +1,4 @@
+from threading import Lock
 import json
 import time
 from ast import literal_eval
@@ -351,8 +352,32 @@ class SQLDatabaseWrapper:
 		finally:
 			connection.close()
 
+class BufferedRows:
+	"""The answer of a query, already read"""
+	def __init__(self, cursor):
+		self.description, self._rows = cursor.description, iter(cursor.fetchall())
+
+	def fetchall(self):
+		return list(self._rows)
+
+	def fetchone(self):
+		return next(self._rows, None)
+
+	def __iter__(self):
+		return self._rows
+
 class WatchedSQLiteConnection(database.Connection):
 	"""Local SQLite watched database. Provides the same watched methods as the MariaDB and API databases."""
+	def __init__(self, *args, **kwargs):
+		super().__init__(*args, **kwargs)
+		self._lock = Lock()
+
+	def execute(self, *args):
+		"""Lists are built by many threads on one connection. Reading each answer before the next query runs keeps them from getting mixed up"""
+		with self._lock:
+			cursor = super().execute(*args)
+			return cursor if cursor.description is None else BufferedRows(cursor)
+
 	def record_historical_play(self, media_type, media_id, season=None, episode=None, title='', started='', ended='', play_event='watched', resume_point='', curr_time='', resume_id=0):
 		pass
 

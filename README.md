@@ -25,6 +25,16 @@ Fen Light checks for its own updates. In its settings, under **Manage Addon Upda
 
 Trakt and Real-Debrid were removed in 1.2.0.
 
+## Episode calendar
+
+**My Lists > Episode Calendar** shows when episodes of the TV shows you track air, with dates from TMDb. It starts empty: choose **Add to Calendar** in the context menu of a TV show, season or episode to track the show, and **Remove from Calendar** to stop. **My Lists > Calendar Shows** lists every show you track, including those without upcoming episodes. The list is kept on the device. Choose the days shown and the order in the **Single Episode Lists** settings.
+
+It's also in the **TV Shows** menu. If you used Fen Light before 1.2.3, choose **Check for New Menu Items** in that menu's context menu to add it.
+
+## Account expiry
+
+Fen Light shows a notification before an enabled debrid or Easynews account expires, 7 days ahead by default. Under **Account Expiry** in the Accounts settings you can change the number of days, turn it off with 0, or press **Check Now** to see every date.
+
 ## Playback features
 
 ### Subtitles

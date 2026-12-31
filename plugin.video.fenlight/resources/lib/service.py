@@ -101,6 +101,27 @@ class WatchHistoryQueue:
 		except: pass
 		return logger('WatchHistoryQueue', 'Service Finished')
 
+class AccountExpiry:
+	"""Warns before a debrid or Easynews account runs out. Checks soon after the start, then twice a day"""
+	def run(self):
+		logger('AccountExpiry', 'Service Starting')
+		window, monitor, player = xbmcgui.Window(10000), xbmc.Monitor(), xbmc.Player()
+		wait_for_abort, delay = monitor.waitForAbort, 90
+		while not wait_for_abort(delay):
+			if window.getProperty(pause_services_prop) == 'true' or player.isPlayingVideo():
+				delay = 60
+				continue
+			delay = 43200
+			try:
+				from modules.account_expiry import check
+				check()
+			except Exception as exc: logger('AccountExpiry', severity='medium', notify=False, error_message=type(exc).__name__)
+		try: del monitor
+		except: pass
+		try: del player
+		except: pass
+		return logger('AccountExpiry', 'Service Finished')
+
 class WidgetRefresher:
 	def run(self):
 		logger('WidgetRefresher', 'Service Starting')
@@ -196,6 +217,7 @@ class FenLightMonitor(xbmc.Monitor):
 		Thread(target=UpdateCheck().run).start()
 		Thread(target=WidgetRefresher().run).start()
 		Thread(target=WatchHistoryQueue().run).start()
+		Thread(target=AccountExpiry().run).start()
 		AutoStart().run()
 
 	def onNotification(self, sender, method, data):

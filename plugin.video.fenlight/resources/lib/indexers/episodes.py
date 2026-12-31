@@ -39,6 +39,7 @@ def build_episode_list(params):
 				cm_append(['extras', ('[B]Extras[/B]', 'RunPlugin(%s)' % extras_params)])
 				cm_append(['options', ('[B]Options[/B]', 'RunPlugin(%s)' % options_params)])
 				cm_append(['playback_options', ('[B]Playback Options[/B]', 'RunPlugin(%s)' % playback_options_params)])
+				cm_append(['calendar', calendar_action(tmdb_id, title, tracked)])
 				if not unaired and not season_special:
 					from modules.playback_queue import context_menu_action
 					cm_append(['queue', context_menu_action('episode', tmdb_id, title=title, season=season, episode=episode, ep_title=ep_name)])
@@ -93,6 +94,8 @@ def build_episode_list(params):
 	watched_indicators, adjust_hours = settings.watched_indicators(), settings.date_offset()
 	current_date, hide_watched = get_datetime(), is_home and settings.widget_hide_watched()
 	cm_sort_order = settings.cm_sort_order()
+	from modules.episode_calendar import context_menu_action as calendar_action, tracked_ids
+	tracked = tracked_ids()
 	rpdb_api_key = settings.rpdb_api_key('tvshow')
 	if watched_indicators == 0:
 		watched_title = 'Fen Light'
@@ -140,7 +143,8 @@ def build_episode_list(params):
 def build_single_episode(list_type, params={}):
 	def _get_category_name():
 		try:
-			cat_name = {'episode.progress': 'In Progress Episodes', 'episode.recently_watched': 'Recently Watched Episodes', 'episode.next': 'Next Episodes'}[list_type]
+			cat_name = {'episode.progress': 'In Progress Episodes', 'episode.recently_watched': 'Recently Watched Episodes', 'episode.next': 'Next Episodes',
+						'episode.calendar': 'Episode Calendar'}[list_type]
 		except: cat_name = 'Episodes'
 		return cat_name
 	def _process(_position, ep_data):
@@ -212,6 +216,8 @@ def build_single_episode(list_type, params={}):
 				elif unaired: highlight_start, highlight_end = '[COLOR red]', '[/COLOR]'
 				else: highlight_start, highlight_end = '', ''
 				display = '%s%s%s%s%s%s' % (display_premiered, title_str, highlight_start, seas_ep, ep_name, highlight_end)
+			elif list_type_compare == 'calendar':
+				display = '[%s] %s%s%s' % (make_day(current_date, episode_date, '%a %d %b').upper(), '%s: ' % title, '%sx%s - ' % (str_season_zfill2, str_episode_zfill2), ep_name)
 			else: display = '%s%s%s' % (title_str, seas_ep, ep_name)
 			if not item_get('duration'): item['duration'] = meta_get('duration')
 			extras_params = build_url({'mode': 'extras_menu_choice', 'tmdb_id': tmdb_id, 'media_type': 'episode', 'is_external': is_external})
@@ -223,6 +229,7 @@ def build_single_episode(list_type, params={}):
 			cm_append(['options', ('[B]Options[/B]', 'RunPlugin(%s)' % options_params)])
 			cm_append(['playback_options', ('[B]Playback Options[/B]', 'RunPlugin(%s)' % \
 						build_url({'mode': 'playback_choice', 'media_type': 'episode', 'meta': tmdb_id, 'season': season, 'episode': episode, 'episode_id': episode_id}))])
+			cm_append(['calendar', calendar_action(tmdb_id, title, tracked)])
 			if not unaired:
 				from modules.playback_queue import context_menu_action
 				cm_append(['queue', context_menu_action('episode', tmdb_id, title=title, season=season, episode=episode, ep_title=ep_name)])
@@ -294,6 +301,8 @@ def build_single_episode(list_type, params={}):
 	unwatched_info, hide_watched = settings.single_ep_unwatched_episodes(), is_home and settings.widget_hide_watched()
 	api_key, mpaa_region_value = settings.tmdb_api_key(), settings.mpaa_region()
 	cm_sort_order = settings.cm_sort_order()
+	from modules.episode_calendar import context_menu_action as calendar_action, tracked_ids
+	tracked = tracked_ids()
 	rpdb_api_key = settings.rpdb_api_key('tvshow')
 	watched_db = ws.get_database(watched_indicators)
 	watched_title = 'Fen Light' if watched_indicators == 0 else 'MariaDB'
@@ -316,6 +325,10 @@ def build_single_episode(list_type, params={}):
 			data += unwatched
 	elif list_type == 'episode.progress': data = ws.get_in_progress_episodes()
 	elif list_type == 'episode.recently_watched': data = ws.get_recently_watched('episode')
+	elif list_type == 'episode.calendar':
+		from modules.episode_calendar import calendar_episodes
+		data = calendar_episodes()
+		if not tracked and not is_external: kodi_utils.notification('Choose Add to Calendar in the context menu of a TV show')
 	else: data, return_results = sorted(params, key=lambda i: i['custom_order']), True
 	list_type_compare = list_type.split('episode.')[1]
 	list_type_starts_with = list_type_compare.startswith

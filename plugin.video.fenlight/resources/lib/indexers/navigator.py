@@ -96,6 +96,8 @@ class Navigator:
 
 	def my_content(self):
 		self.add({'mode': 'queue.open'}, 'Playback Queue', 'player')
+		self.add({'mode': 'build_episode_calendar'}, 'Episode Calendar', 'calender')
+		self.add({'mode': 'build_tvshow_list', 'action': 'calendar_tvshows', 'name': 'Calendar Shows'}, 'Calendar Shows', 'tv')
 		if s.tmdblist_user_active(): self.add({'mode': 'tmdblist.get_tmdb_lists'}, 'TMDb Lists', 'tmdb')
 		self.add({'mode': 'personal_lists.get_personal_lists'}, 'Personal Lists', 'lists')
 		self.add({'mode': 'navigator.discover_contents', 'media_type': 'movie', 'show_new': 'false'}, 'Discover Lists (Movies)', 'movies')

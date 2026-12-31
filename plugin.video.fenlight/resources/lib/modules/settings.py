@@ -368,6 +368,16 @@ def nextep_airing_today():
 def nextep_include_unaired():
 	return get_setting('fenlight.nextep.include_unaired', 'false') == 'true'
 
+def calendar_days():
+	return int(get_setting('fenlight.calendar.previous_days', '1')), int(get_setting('fenlight.calendar.future_days', '14'))
+
+def calendar_latest_first():
+	return get_setting('fenlight.calendar.sort_order', '0') == '1'
+
+def account_expiry_days():
+	# 0: never warn
+	return int(get_setting('fenlight.account_expiry_days', '7'))
+
 def nextep_sort_key():
 	return {0: 'last_played', 1: 'first_aired', 2: 'name'}[int(get_setting('fenlight.nextep.sort_type', '0'))]
 
@@ -384,10 +394,14 @@ def update_branch():
 	return {'0': 'main', '1': 'beta'}[get_setting('fenlight.update.channel', '0')]
 
 def cm_sort_order():
-	try: order = {i: c for c, i in enumerate(get_setting('fenlight.context_menu.order').split(','))}
-	except: order = {i: c for c, i in enumerate(default_setting_values('context_menu.order')['setting_default'].split(','))}
-	order.setdefault('queue', len(order))
-	return order
+	try: saved = get_setting('fenlight.context_menu.order').split(',')
+	except: saved = default_setting_values('context_menu.order')['setting_default'].split(',')
+	order = [i for i in saved if not i.startswith('-')]
+	# orders saved before these items existed don't have them. Disabled ones are saved with a '-'
+	if not {'queue', '-queue'} & set(saved): order.append('queue')
+	# near the top, as some skins only show the first few items without scrolling
+	if not {'calendar', '-calendar'} & set(saved): order.insert(order.index('options') + 1 if 'options' in order else 0, 'calendar')
+	return {i: c for c, i in enumerate(order)}
 
 def rpdb_api_key(media_type):
 	if int(get_setting('fenlight.rpdb_enabled', '0')) not in {'movie': (1, 3), 'tvshow': (2, 3)}[media_type]: return None

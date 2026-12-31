@@ -85,6 +85,9 @@ def routing(sys):
 			elif mode == 'build_next_episode':
 				from indexers.episodes import build_single_episode
 				build_single_episode('episode.next', params)
+			elif mode == 'build_episode_calendar':
+				from indexers.episodes import build_single_episode
+				build_single_episode('episode.calendar', params)
 			elif mode == 'build_next_episode_manager':
 				from modules.episode_tools import build_next_episode_manager
 				build_next_episode_manager()
@@ -258,6 +261,9 @@ def routing(sys):
 			from modules import updater
 			exec('updater.%s()' % mode.split('.')[1])
 		##EXTRA modes##
+		elif mode == 'account_expiry':
+			from modules.account_expiry import show_accounts
+			show_accounts()
 		elif mode == 'opensubtitles_test':
 			from modules.subtitles import test_opensubtitles
 			test_opensubtitles()

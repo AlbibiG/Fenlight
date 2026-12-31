@@ -6,7 +6,11 @@ def context_menu_order_choice(params):
 	options = {'extras': 'Extras', 'options': 'Options', 'playback_options': 'Playback Options', 'browse_set_season': 'Browse Movie Set/TV Season',
 	'recommended': 'Browse Recommended', 'more_like_this': 'Browse More Like This',
 	'personal_manager': 'Personal Lists Manager', 'tmdb_manager': 'TMDb Lists Manager', 'favorites_manager': 'Favorites Manager',
+	'calendar': 'Add to/Remove from Calendar', 'queue': 'Add to/Remove from Queue',
 	'mark_watched': 'Mark Watched/Unwatched', 'exit': 'Exit List', 'refresh': 'Refresh Widgets', 'reload': 'Reload Widgets'}
+	def _save():
+		# a '-' tells a disabled item from one that is newer than the saved order
+		set_setting('context_menu.order', ','.join(current_settings + ['-%s' % i for i in default_settings if i not in current_settings]))
 	current_settings = settings.cm_sort_order()
 	current_settings = sorted(current_settings, key=current_settings.get)
 	default_settings = default_setting_values('context_menu.order')['setting_default'].split(',')
@@ -26,7 +30,7 @@ def context_menu_order_choice(params):
 	current_position = choice[2]
 	if kodi_utils.confirm_dialog(heading='Context Menu Order', text='Would you like to DISABLE this item or MOVE it in the order?', ok_label='Disable', cancel_label='Edit Order'):
 		current_settings.remove(choice[1])
-		set_setting('context_menu.order', ','.join(current_settings))
+		_save()
 		return context_menu_order_choice(params)
 	choices.remove(choice)
 	list_items = [{'line1': 'Place below [B]%s[/B]' % i[0]} for i in choices]
@@ -35,7 +39,7 @@ def context_menu_order_choice(params):
 	choice = kodi_utils.select_dialog([list_items.index(i) for i in list_items], **kwargs)
 	if choice == None: return context_menu_order_choice(params)
 	current_settings.insert(choice, current_settings.pop(current_position))
-	set_setting('context_menu.order', ','.join(current_settings))
+	_save()
 	return context_menu_order_choice(params)
 
 def personallists_manager_choice(params):
@@ -128,6 +132,10 @@ def favorites_manager_choice(params):
 		kodi_utils.notification('Success', 3500)
 	else: kodi_utils.notification('Error', 3500)
 	if people_favorite and success: return text
+
+def calendar_track_choice(params):
+	from modules.episode_calendar import track
+	track(params['action'], params['tmdb_id'], params['title'])
 
 def preferred_autoplay_choice(params):
 	from modules.source_utils import source_filters
@@ -621,7 +629,7 @@ def options_menu_choice(params, meta=None):
 	tmdb_id, content, poster = params_get('tmdb_id', None), params_get('content', None), params_get('poster', None)
 	is_external, from_extras = params_get('is_external') in (True, 'True', 'true'), params_get('from_extras', 'false') == 'true'
 	season, episode = params_get('season', ''), params_get('episode', '')
-	single_ep_list = ('episode.progress', 'episode.recently_watched', 'episode.next_fenlight')
+	single_ep_list = ('episode.progress', 'episode.recently_watched', 'episode.next_fenlight', 'episode.calendar')
 	if not content: content = kodi_utils.container_content()[:-1]
 	menu_type = content
 	if content.startswith('episode.'): content = 'episode'
@@ -638,6 +646,10 @@ def options_menu_choice(params, meta=None):
 		listing_append(('Personal Lists Manager', '', 'personallists_manager_choice'))
 		listing_append(('TMDb Lists Manager', '', 'tmdblists_manager_choice'))
 		listing_append(('Favorites Manager', '', 'favorites_manager_choice'))
+		if content != 'movie':
+			from modules.episode_calendar import tracked_ids
+			calendar_action = 'remove' if str(tmdb_id) in tracked_ids() else 'add'
+			listing_append(('Remove from Calendar' if calendar_action == 'remove' else 'Add to Calendar', '', 'calendar_track_choice'))
 	if menu_type == 'tvshow': listing_append(('Play Random', 'Based On %s' % rootname, 'random'))
 	if menu_type in ('tvshow', 'season'):
 		listing_append(('Assign an Episode Group to %s' % rootname, 'Currently %s' % episode_groups_cache.get(tmdb_id).get('name', 'None'), 'episode_group'))
@@ -708,6 +720,8 @@ def options_menu_choice(params, meta=None):
 							'premiered': meta_get('premiered'), 'current_time': get_current_timestamp(), 'icon': poster})
 	if choice == 'favorites_manager_choice':
 		return favorites_manager_choice({'media_type': content if content in ('movie', 'tvshow') else 'tvshow', 'tmdb_id': tmdb_id, 'title': title})
+	if choice == 'calendar_track_choice':
+		return calendar_track_choice({'action': calendar_action, 'tmdb_id': tmdb_id, 'title': title})
 	if choice == 'tmdblists_manager_choice':
 		return tmdblists_manager_choice({'media_type': content if content in ('movie', 'movies') else 'tv', 'tmdb_id': tmdb_id, 'icon': poster})
 	if choice == 'toggle_autoplay':

@@ -1,4 +1,10 @@
-﻿[COLOR dodgerblue][B]Version 1.2.3[/B][/COLOR]
+﻿[COLOR dodgerblue][B]Version 1.2.4[/B][/COLOR]
+- [FEATURE] Fen Light now works in Kodi's own "Download subtitles" window, so you can choose subtitles yourself. OpenSubtitles needs your account. The languages are the ones in Kodi's subtitle settings.
+- [FEATURE] "Download Subtitles From" can now prefer OpenSubtitles or TheSubtitleDB and fall back to the other, or use only one of them. It applies to Automatic Subtitles and to the "Download subtitles" window, which lists the preferred one first.
+- [FEATURE] Added "Subtitle Notifications" to the Playback settings. Show one for every subtitle, or only when fewer OpenSubtitles downloads are left today than a number you choose.
+- [FEATURE] The subtitle notification now shows how many OpenSubtitles downloads are left today.
+
+[COLOR dodgerblue][B]Version 1.2.3[/B][/COLOR]
 - [FEATURE] Added "Episode Calendar" under My Lists. It shows when episodes of the TV shows you track air, with dates from TMDb. The days shown and the order are in the Single Episode Lists settings.
 - [FEATURE] The calendar only has shows you add yourself and starts empty. Choose "Add to Calendar" or "Remove from Calendar" in the context menu of a TV show, season or episode. "Calendar Shows" under My Lists has every show you track.
 - [FEATURE] The calendar is also in the TV Shows menu. If you used Fen Light before, choose "Check for New Menu Items" in that menu's context menu to add it.

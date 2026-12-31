@@ -20,18 +20,23 @@ class OpenSubtitles:
 		self.username, self.password = self._setting('username'), self._setting('password')
 		self.account = sha256('|'.join((api_key, self.username, self.password)).encode('utf-8')).hexdigest()
 		self.token, self.host = None, default_host
+		# downloads left today, known after a download
+		self.remaining = None
 		try:
 			session = json.loads(self._setting('session'))
 			if session['account'] == self.account: self.token, self.host = session['token'], session['host']
 		except: pass
 
-	def search(self, imdb_id, season, episode, language):
+	def search(self, imdb_id, season, episode, language, query='', year=0):
+		"""By query, the title of the movie or show, only without an imdb_id"""
 		language = languages.get(language, language)
 		# ids without tt and leading zeros, and sorted lowercase params, or it answers with a redirect
 		params = {'ai_translated': 'exclude', 'languages': language, 'machine_translated': 'exclude', 'order_by': 'download_count', 'order_direction': 'desc'}
-		imdb_number = int(imdb_id.replace('tt', ''))
-		if season is None: params['imdb_id'] = imdb_number
-		else: params.update({'parent_imdb_id': imdb_number, 'season_number': season, 'episode_number': episode})
+		if imdb_id: params['imdb_id' if season is None else 'parent_imdb_id'] = int(imdb_id.replace('tt', ''))
+		else:
+			params['query'] = query.lower()
+			if year: params['year'] = year
+		if season is not None: params.update({'season_number': season, 'episode_number': episode})
 		data = self._call('GET', 'subtitles', params=dict(sorted(params.items()))).get('data') or []
 		results = []
 		for item in data:
@@ -40,12 +45,13 @@ class OpenSubtitles:
 			# more than one file means it was split for CDs
 			if len(files) != 1 or details.get('foreign_parts_only') or (details.get('language') or '').lower() != language: continue
 			results.append({'id': files[0]['file_id'], 'release': details.get('release') or files[0].get('file_name') or '', 'duration': None, 'cues': None,
-							'hearing_impaired': details.get('hearing_impaired'), 'machine': details.get('ai_translated') or details.get('machine_translated')})
+							'hearing_impaired': details.get('hearing_impaired'), 'rating': details.get('ratings'), 'machine': details.get('ai_translated') or details.get('machine_translated')})
 		return results
 
 	def download(self, subtitle_id):
 		if not self.token: self.login()
-		link = self._call('POST', 'download', body={'file_id': subtitle_id, 'sub_format': 'srt'}).get('link')
+		data = self._call('POST', 'download', body={'file_id': subtitle_id, 'sub_format': 'srt'})
+		link, self.remaining = data.get('link'), data.get('remaining')
 		if not link: raise OpenSubtitlesError('OpenSubtitles did not give a download link')
 		response = requests.get(link, headers={'User-Agent': self._user_agent()}, timeout=timeout)
 		response.raise_for_status()

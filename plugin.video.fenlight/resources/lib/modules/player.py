@@ -1,3 +1,4 @@
+import time
 import xbmc
 from threading import Thread
 from uuid import uuid4
@@ -95,6 +96,10 @@ class FenLightPlayer(xbmc.Player):
                 total_check_time += 0.10
             try: self.total_time, self.curr_time = self.getTotalTime(), self.getTime()
             except: self.total_time, self.curr_time = 0, 0
+            self.start_segments_lookup()
+            # read by Sources to tell whether anyone touched the remote during this playback
+            ku.set_property('fenlight.playback_started', str(time.time()))
+            if not getattr(self.sources_object, 'background', False): ku.clear_property('fenlight.still_watching_count')
             if st.watched_indicators() not in (0, 1):
                 media_started = format_timestamp(offset=st.utc_offset())
                 params = self.create_params({'started' : media_started})
@@ -109,11 +114,15 @@ class FenLightPlayer(xbmc.Player):
                     if not ensure_dialog_dead:
                         ensure_dialog_dead = True
                         self.playback_close_dialogs()
+                        if st.subtitles_auto():
+                            from modules.subtitles import run as run_subtitles
+                            Thread(target=run_subtitles, args=(self,)).start()
                     ku.sleep(1000)
                     self.current_point = round(float(self.curr_time/self.total_time * 100), 1)
                     if history_worker:
                         params = self.create_params({'started': media_started})
                         history_worker.update(params)
+                    if self.skip_intro: self.check_skip()
                     queue_has_items = playback_queue.has_items()
                     if queue_has_items and not any((self.autoplay_nextep, self.autoscrape_nextep)):
                         self.set_queue_mode_override(playback_queue.peek())
@@ -125,8 +134,8 @@ class FenLightPlayer(xbmc.Player):
                         if play_random_continual and not queue_has_items: self.run_random_continual(); break
                         if not self.media_marked: self.media_watched_marker()
                     if self.autoplay_nextep or self.autoscrape_nextep:
-                        if not self.nextep_info_gathered: self.info_next_ep()
-                        if round(self.total_time - self.curr_time) <= self.start_prep: self.run_next_ep(); break
+                        if not self.nextep_info_gathered and self.segments_ready: self.info_next_ep()
+                        if self.nextep_info_gathered and round(self.total_time - self.curr_time) <= self.start_prep: self.run_next_ep(); break
                 except: pass
             # playback reached the end before the next item was prepared (e.g. the user skipped to the end)
             playback_ended = not self.nextep_started and self.wait_for_playback_end()
@@ -267,14 +276,74 @@ class FenLightPlayer(xbmc.Player):
         try:
             play_type = 'autoplay_nextep' if self.autoplay_nextep else 'autoscrape_nextep'
             nextep_settings = st.auto_nextep_settings(play_type)
-            final_chapter = self.final_chapter() if nextep_settings['use_chapters'] else None
-            percentage = 100 - final_chapter if final_chapter else nextep_settings['window_percentage']
-            window_time = round((percentage/100) * self.total_time)
+            credits_start = self.credits_start() if nextep_settings['use_credits'] else None
+            if credits_start: window_time = round(self.total_time - credits_start)
+            else:
+                final_chapter = self.final_chapter() if nextep_settings['use_chapters'] else None
+                percentage = 100 - final_chapter if final_chapter else nextep_settings['window_percentage']
+                window_time = round((percentage/100) * self.total_time)
             use_window = nextep_settings['alert_method'] == 0
             default_action = nextep_settings['default_action']
             self.start_prep = nextep_settings['scraper_time'] + window_time
             self.nextep_settings = {'use_window': use_window, 'window_time': window_time, 'default_action': default_action, 'play_type': play_type}
         except: pass
+
+    def start_segments_lookup(self):
+        """Look up when the recap, intro and credits are, without holding up playback"""
+        if self.media_type != 'episode' or not self.imdb_id: return
+        self.skip_intro = st.skip_intro()
+        use_credits = (self.autoplay_nextep and st.use_credits_timing('autoplay')) or (self.autoscrape_nextep and st.use_credits_timing('autoscrape'))
+        if not self.skip_intro and not use_credits: return
+        def _lookup():
+            try:
+                from apis.introdb_api import get_segments
+                self.segments = get_segments(self.imdb_id, self.season, self.episode)
+            except Exception as e: ku.logger('segments_lookup', severity='medium', notify=False, error_message=str(e))
+            finally: self.segments_ready = True
+        self.segments_ready = False
+        Thread(target=_lookup).start()
+
+    def segments_to_skip(self):
+        """[(label, start, end)] of the recap and intro, as chosen in settings"""
+        choice, both_joined_gap = st.skip_segments(), 5
+        wanted = {0: ('intro',), 1: ('recap',)}.get(choice, ('recap', 'intro'))
+        found = [(i.capitalize(), *self.segments[i]) for i in wanted if self.segments.get(i)]
+        found = sorted([i for i in found if i[2] < self.total_time], key=lambda i: i[1])
+        # there is often a scene between them, so only skip both at once when one follows the other
+        if choice == 3 and len(found) == 2 and found[1][1] - found[0][2] <= both_joined_gap:
+            return [('Recap & Intro', found[0][1], max(found[0][2], found[1][2]))]
+        return found
+
+    def check_skip(self):
+        if not self.segments_ready or self.skip_button_open: return
+        if self.skip_pending is None: self.skip_pending = self.segments_to_skip()
+        if not self.skip_pending: return
+        curr_time = self.getTime()
+        segment = next((i for i in self.skip_pending if i[1] <= curr_time < i[2] - 3), None)
+        if not segment: return
+        # once each per playback, so going back to watch one is possible
+        self.skip_pending.remove(segment)
+        label, start, end = segment
+        if self.skip_intro == 2:
+            self.seekTime(end)
+            ku.notification('Skipped %s' % label, 2000)
+        else:
+            self.skip_button_open = True
+            Thread(target=self.show_skip_button, args=(label, end)).start()
+
+    def show_skip_button(self, label, end):
+        try:
+            from windows.base_window import open_window
+            pressed = open_window(('windows.skip_intro', 'SkipIntro'), 'skip_intro.xml', label=label, end_time=end)
+            if pressed is True and self._owns_playback_session() and self.isPlayingVideo(): self.seekTime(end)
+        except: pass
+        finally: self.skip_button_open = False
+
+    def credits_start(self):
+        # a different cut of the episode can make these wrong, so only believe credits near the end
+        credits_start = self.segments.get('credits')
+        if credits_start and self.total_time * 0.7 <= credits_start <= self.total_time - 10: return credits_start
+        return None
 
     def final_chapter(self):
         try:
@@ -301,6 +370,7 @@ class FenLightPlayer(xbmc.Player):
             self.meta_get, self.kodi_monitor, self.playback_percent = self.meta.get, ku.kodi_monitor(), self.sources_object.playback_percent or 0.0
             self.playing_filename = self.sources_object.playing_filename
             self.media_marked, self.nextep_info_gathered, self.nextep_started = False, False, False
+            self.segments, self.segments_ready, self.skip_intro, self.skip_pending, self.skip_button_open = {}, True, 0, None, False
             self.current_point = 0.0
             self.playback_successful, self.cancel_all_playback = None, False
             self.playing_item = self.sources_object.playing_item

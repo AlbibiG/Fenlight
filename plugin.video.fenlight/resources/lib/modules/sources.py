@@ -513,8 +513,8 @@ class Sources():
 		self.progress_dialog.enable_resume(percent)
 		return self.progress_dialog.resume_choice
 
-	def _make_nextep_dialog(self, default_action='cancel'):
-		try: action = open_window(('windows.next_episode', 'NextEpisode'), 'next_episode.xml', meta=self.meta, default_action=default_action)
+	def _make_nextep_dialog(self, default_action='cancel', still_watching=False):
+		try: action = open_window(('windows.next_episode', 'NextEpisode'), 'next_episode.xml', meta=self.meta, default_action=default_action, still_watching=still_watching)
 		except: action = 'cancel'
 		return action
 
@@ -661,7 +661,23 @@ class Sources():
 			return self.random_continual_handler()
 		except: return False
 
+	def still_watching_check_due(self):
+		"""True when episodes kept playing by themselves, without anyone touching the remote, for the chosen number or time"""
+		max_episodes, max_minutes = settings.still_watching_limits()
+		if not max_episodes and not max_minutes: return False
+		try:
+			played_for, idle = time.time() - float(kodi_utils.get_property('fenlight.playback_started')), kodi_utils.idle_time()
+			count, seconds = json.loads(kodi_utils.get_property('fenlight.still_watching_count') or '[0, 0]')
+			# starting playback can count as activity in Kodi, so ignore the first half minute
+			if idle >= played_for - 30: count, seconds = count + 1, seconds + played_for
+			else: count, seconds = 0, idle
+		except: return False
+		due = count >= max_episodes if max_episodes else seconds >= max_minutes * 60
+		kodi_utils.set_property('fenlight.still_watching_count', json.dumps([0, 0] if due else [count, seconds]))
+		return due
+
 	def random_continual_handler(self):
+		if self.still_watching_check_due() and self._make_nextep_dialog(still_watching=True) == 'cancel': return False
 		kodi_utils.notification('[B]Next Up:[/B] %s S%02dE%02d' % (self.meta.get('title'), self.meta.get('season'), self.meta.get('episode')), 6500, self.meta.get('poster'))
 		player = kodi_utils.kodi_player()
 		while player.isPlayingVideo(): kodi_utils.sleep(100)
@@ -691,7 +707,8 @@ class Sources():
 					kodi_utils.sleep(100)
 				except: pass
 			if continue_nextep:
-				if use_window: action = self._make_nextep_dialog(default_action=default_action)
+				if self.still_watching_check_due(): action = self._make_nextep_dialog(still_watching=True) or 'close'
+				elif use_window: action = self._make_nextep_dialog(default_action=default_action)
 				else: kodi_utils.notification('[B]Next Up:[/B] %s' % self.next_up_title(), 6500, self.meta.get('poster'))
 				if not action: action = default_action
 				if action == 'cancel': return False
@@ -708,6 +725,7 @@ class Sources():
 					return True
 		# playback finished before the next up window (e.g. the user skipped to the end), so play straight away unless it was stopped
 		if kodi_utils.playback_ended(playback_session_id):
+			if self.still_watching_check_due() and not kodi_utils.confirm_dialog(heading='Next Up', text='Are you still watching?', ok_label='Continue', cancel_label='Stop'): return False
 			self._make_resolve_dialog()
 			return True
 		return False

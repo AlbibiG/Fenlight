@@ -405,6 +405,10 @@ def default_settings():
 {'setting_id': 'tmdb.account_id', 'setting_type': 'string', 'setting_default': 'empty_setting'},
 #==================== OMDb
 {'setting_id': 'omdb_api', 'setting_type': 'string', 'setting_default': 'empty_setting'},
+#==================== OpenSubtitles
+{'setting_id': 'opensubtitles.username', 'setting_type': 'string', 'setting_default': 'empty_setting'},
+{'setting_id': 'opensubtitles.password', 'setting_type': 'string', 'setting_default': 'empty_setting'},
+{'setting_id': 'opensubtitles.session', 'setting_type': 'string', 'setting_default': 'empty_setting'},
 #==================== RPDb
 {'setting_id': 'rpdb_api', 'setting_type': 'string', 'setting_default': 'empty_setting'},
 #==================== Premiumize
@@ -531,11 +535,31 @@ def default_settings():
 {'setting_id': 'autoplay_default_action', 'setting_type': 'action', 'setting_default': '0', 'settings_options': {'0': 'Play', '1': 'Cancel', '2': 'Pause & Wait'}},
 {'setting_id': 'autoplay_alert_method', 'setting_type': 'action', 'setting_default': '0', 'settings_options': {'0': 'Window', '1': 'Notification'}},
 {'setting_id': 'autoplay_next_window_percentage', 'setting_type': 'action', 'setting_default': '95', 'min_value': '75', 'max_value': '99'},
+{'setting_id': 'autoplay_use_credits', 'setting_type': 'boolean', 'setting_default': 'true'},
 {'setting_id': 'autoplay_use_chapters', 'setting_type': 'boolean', 'setting_default': 'true'},
 {'setting_id': 'autoscrape_next_episode', 'setting_type': 'boolean', 'setting_default': 'false'},
 {'setting_id': 'autoscrape_next_window_percentage', 'setting_type': 'action', 'setting_default': '95', 'min_value': '75', 'max_value': '99'},
+{'setting_id': 'autoscrape_use_credits', 'setting_type': 'boolean', 'setting_default': 'true'},
 {'setting_id': 'autoscrape_use_chapters', 'setting_type': 'boolean', 'setting_default': 'true'},
+{'setting_id': 'still_watching_method', 'setting_type': 'action', 'setting_default': '0', 'settings_options': {'0': 'Number of Episodes', '1': 'Time Limit'}},
+{'setting_id': 'still_watching_minutes', 'setting_type': 'action', 'setting_default': '120', 'min_value': '0', 'max_value': '720'},
+{'setting_id': 'still_watching', 'setting_type': 'action', 'setting_default': '4', 'min_value': '0', 'max_value': '20'},
+{'setting_id': 'skip_intro', 'setting_type': 'action', 'setting_default': '1', 'settings_options': {'0': 'Off', '1': 'Show Button', '2': 'Automatic'}},
+{'setting_id': 'skip_segments', 'setting_type': 'action', 'setting_default': '2',
+'settings_options': {'0': 'Intros Only', '1': 'Recaps Only', '2': 'Both - Ask Separately', '3': 'Both - Together'}},
 {'setting_id': 'auto_resume_episode', 'setting_type': 'action', 'setting_default': '0', 'settings_options': {'0': 'Never', '1': 'Always', '2': 'Autoplay Only'}},
+#==================== Subtitles
+{'setting_id': 'subtitles.auto', 'setting_type': 'action', 'setting_default': '0', 'settings_options': {'0': 'Off', '1': 'Always', '2': 'When Audio Is Another Language'}},
+{'setting_id': 'subtitles.language', 'setting_type': 'action', 'setting_default': 'en', 'settings_options': {
+'ar': 'Arabic', 'bn': 'Bengali', 'bs': 'Bosnian', 'bg': 'Bulgarian', 'ca': 'Catalan', 'zh': 'Chinese (Simplified)', 'zt': 'Chinese (Traditional)',
+'hr': 'Croatian', 'cs': 'Czech', 'da': 'Danish', 'nl': 'Dutch', 'en': 'English', 'et': 'Estonian', 'fi': 'Finnish',
+'fr': 'French', 'de': 'German', 'el': 'Greek', 'he': 'Hebrew', 'hi': 'Hindi', 'hu': 'Hungarian', 'is': 'Icelandic',
+'id': 'Indonesian', 'it': 'Italian', 'ja': 'Japanese', 'ko': 'Korean', 'lv': 'Latvian', 'lt': 'Lithuanian', 'mk': 'Macedonian',
+'ms': 'Malay', 'ml': 'Malayalam', 'no': 'Norwegian', 'fa': 'Persian', 'pl': 'Polish', 'pt': 'Portuguese', 'pb': 'Portuguese (Brazil)',
+'ro': 'Romanian', 'ru': 'Russian', 'sr': 'Serbian', 'sk': 'Slovak', 'sl': 'Slovenian', 'es': 'Spanish', 'sv': 'Swedish',
+'ta': 'Tamil', 'th': 'Thai', 'tr': 'Turkish', 'uk': 'Ukrainian', 'vi': 'Vietnamese'}},
+{'setting_id': 'subtitles.source', 'setting_type': 'action', 'setting_default': '0',
+'settings_options': {'0': 'TheSubtitleDB', '1': 'OpenSubtitles', '2': 'OpenSubtitles, Then TheSubtitleDB'}},
 #==================== Playback Utilities
 {'setting_id': 'playback.limit_resolve', 'setting_type': 'boolean', 'setting_default': 'false'},
 {'setting_id': 'playback.volumecheck_enabled', 'setting_type': 'boolean', 'setting_default': 'false'},

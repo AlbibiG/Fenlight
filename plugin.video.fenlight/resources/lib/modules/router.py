@@ -258,6 +258,9 @@ def routing(sys):
 			from modules import updater
 			exec('updater.%s()' % mode.split('.')[1])
 		##EXTRA modes##
+		elif mode == 'opensubtitles_test':
+			from modules.subtitles import test_opensubtitles
+			test_opensubtitles()
 		elif mode == 'set_view':
 			from modules.kodi_utils import set_view
 			kodi_utils.set_view(_get('view_type'))

@@ -1,3 +1,15 @@
+[COLOR dodgerblue][B]Version 1.2.1[/B][/COLOR]
+- [FEATURE] Added "Automatic Subtitles" for movies and episodes, off by default. Choose Always, or only when the audio is in another language. Subtitles inside the video are used when it has your language, otherwise the best match for your release is downloaded.
+- [FEATURE] Subtitles can be downloaded from TheSubtitleDB, which needs no account, from OpenSubtitles, or from OpenSubtitles first and then TheSubtitleDB.
+- [FEATURE] Added OpenSubtitles to the Accounts settings. It needs a free account from opensubtitles.com. "Test Account" checks it and shows how many downloads you have left today.
+- [FEATURE] Added "Skip Intros and Recaps" for episodes. Shows a button when one starts, or skips it automatically. Can be turned off.
+- [FEATURE] Added "What To Skip": intros only, recaps only, both with a separate button for each, or both together. Together only skips both at once when one directly follows the other, so no scene between them is missed.
+- [FEATURE] The Next Episode alert can now appear when the credits start. Chapters or the percentage of playback are used when the credits time isn't known.
+- [FEATURE] Added "Ask If Still Watching". When episodes keep playing without anyone touching the remote, Fen Light asks before playing another. Choose a number of episodes (default 4) or a time limit in minutes, or set it to 0 to never ask.
+- [BUG] Fixed the Next Episode window failing to open for movies in the playback queue.
+- [CODE] Only the IMDb ID, season, episode and language are sent when searching for subtitles. Downloaded subtitles are kept for 14 days so replaying a video does not download them again.
+- [CODE] Intro, recap and credits times come from IntroDB and TheIntroDB. Only the show, season and episode are sent. No account is needed, and not every episode is covered.
+
 [COLOR dodgerblue][B]Version 1.2.0[/B][/COLOR]
 - [REMOVED] Trakt and Real-Debrid are no longer supported and have been removed completely, including their settings, menus, scrapers and saved logins.
 - [CODE] If Trakt was your Watched Status Provider, the watched items, resume points and hidden shows from its last sync are copied into Fen Light's own history on the first start, and the provider changes to Fen Light.

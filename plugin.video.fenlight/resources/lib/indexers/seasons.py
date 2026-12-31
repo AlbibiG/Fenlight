@@ -50,6 +50,7 @@ def build_season_list(params):
 				queue_action = context_menu_action('season', tmdb_id, season=season_number)
 				if queue_action[0] == '[B]Add to Queue[/B]': queue_action = ('[B]Add Season to Queue[/B]', queue_action[1])
 				cm_append(['queue', queue_action])
+				cm_append(['calendar', calendar_action(tmdb_id, show_title, tracked)])
 				if playcount:
 					if hide_watched: continue
 				elif not unaired and not season_special:
@@ -88,6 +89,8 @@ def build_season_list(params):
 	watched_indicators, adjust_hours, hide_watched = settings.watched_indicators(), settings.date_offset(), is_home and settings.widget_hide_watched()
 	current_date = get_datetime()
 	cm_sort_order = settings.cm_sort_order()
+	from modules.episode_calendar import context_menu_action as calendar_action, tracked_ids
+	tracked = tracked_ids()
 	rpdb_api_key = settings.rpdb_api_key('tvshow')
 	if watched_indicators == 0:
 		watched_title = 'Fen Light'

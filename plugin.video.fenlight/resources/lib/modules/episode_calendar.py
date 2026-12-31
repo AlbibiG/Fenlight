@@ -1,11 +1,14 @@
 # -*- coding: utf-8 -*-
 """
-Episodes of the shows someone follows that air around today, with dates from TMDb. Followed means watched before and not
-hidden from progress, or in the Fen Light favorites.
+Episodes that air around today, with dates from TMDb, of the shows someone added to the calendar themselves. The shows are
+kept next to the favorites, as a type of their own.
 """
-from modules import settings, watched_status as ws
+from caches.favorites_cache import favorites_cache
+from modules import kodi_utils, settings
 from modules.metadata import tvshow_meta, episodes_meta
 from modules.utils import TaskPool, get_datetime, adjust_premiered_date, title_key
+
+TRACKED = 'calendar_tvshow'
 
 def calendar_episodes():
 	"""In the order they are shown"""
@@ -28,33 +31,43 @@ def calendar_episodes():
 			for item in _season_episodes(season, meta, [i for i in nearby if i['season_number'] == season], current_date):
 				air_date = _air_date(item['premiered'])
 				if air_date: found.append({'media_ids': {'tmdb': meta['tmdb_id']}, 'season': item['season'], 'episode': item['episode'], 'air_date': air_date, 'title': meta['title']})
-	shows = followed_shows()
+	shows = [int(i) for i in tracked_ids()]
 	[i.join() for i in TaskPool().tasks_enumerate(_process, shows, min(len(shows), settings.max_threads()))]
 	found.sort(key=lambda i: (title_key(i['title']).lower(), i['season'], i['episode']))
 	found.sort(key=lambda i: i['air_date'], reverse=settings.calendar_latest_first())
 	return found
 
-def followed_shows():
-	shows = [i['media_ids']['tmdb'] for i in ws.get_next_episodes(0)]
-	hidden = ws.get_hidden_progress_items(settings.watched_indicators())
-	shows = [i for i in shows if i not in hidden]
-	if settings.calendar_include_favorites():
-		from caches.favorites_cache import favorites_cache
-		try: shows.extend(int(i['tmdb_id']) for i in favorites_cache.get_favorites('tvshow'))
-		except: pass
-	return list(dict.fromkeys(shows))
+def tracked_ids():
+	"""As text, for context_menu_action"""
+	return [i['tmdb_id'] for i in favorites_cache.get_favorites(TRACKED)]
+
+def tracked_shows(media_type, page_no):
+	"""For the Calendar Shows list"""
+	from modules.favorites import get_favorites
+	return get_favorites(TRACKED, page_no)
+
+def context_menu_action(tmdb_id, title, tracked):
+	action, label = ('remove', 'Remove from Calendar') if str(tmdb_id) in tracked else ('add', 'Add to Calendar')
+	return '[B]%s[/B]' % label, 'RunPlugin(%s)' % kodi_utils.build_url({'mode': 'calendar_track_choice', 'action': action, 'tmdb_id': tmdb_id, 'title': title})
+
+def track(action, tmdb_id, title):
+	# a list Kodi kept can offer what was already done, so that isn't an error
+	if (action == 'add') != (str(tmdb_id) in tracked_ids()):
+		function = favorites_cache.set_favourite if action == 'add' else favorites_cache.delete_favourite
+		if not function(TRACKED, tmdb_id, title): return kodi_utils.notification('Error', 3500)
+	kodi_utils.notification('%s %s' % (title, 'added to Calendar' if action == 'add' else 'removed from Calendar'), 3500)
+	kodi_utils.kodi_refresh()
 
 def _season_episodes(season, meta, nearby, current_date):
 	"""Seasons are saved for a long time, so read one again when it doesn't agree with the show about its last or next episode"""
 	from caches.meta_cache import meta_cache
-	from modules.kodi_utils import get_property, set_property
 	episodes = episodes_meta(season, meta) or []
 	dates = {i['episode']: i['premiered'] for i in episodes}
 	if all(dates.get(i['episode_number']) == i['air_date'] for i in nearby): return episodes
 	# at most once a day, as TMDb itself can disagree
 	season_id = '%s_%s' % (meta['tmdb_id'], season)
 	checked = 'fenlight.calendar_checked_%s' % season_id
-	if get_property(checked) == str(current_date): return episodes
-	set_property(checked, str(current_date))
+	if kodi_utils.get_property(checked) == str(current_date): return episodes
+	kodi_utils.set_property(checked, str(current_date))
 	meta_cache.delete_season(season_id)
 	return episodes_meta(season, meta) or []

@@ -374,9 +374,6 @@ def calendar_days():
 def calendar_latest_first():
 	return get_setting('fenlight.calendar.sort_order', '0') == '1'
 
-def calendar_include_favorites():
-	return get_setting('fenlight.calendar.include_favorites', 'true') == 'true'
-
 def account_expiry_days():
 	# 0: never warn
 	return int(get_setting('fenlight.account_expiry_days', '7'))
@@ -397,9 +394,12 @@ def update_branch():
 	return {'0': 'main', '1': 'beta'}[get_setting('fenlight.update.channel', '0')]
 
 def cm_sort_order():
-	try: order = {i: c for c, i in enumerate(get_setting('fenlight.context_menu.order').split(','))}
-	except: order = {i: c for c, i in enumerate(default_setting_values('context_menu.order')['setting_default'].split(','))}
-	order.setdefault('queue', len(order))
+	try: saved = get_setting('fenlight.context_menu.order').split(',')
+	except: saved = default_setting_values('context_menu.order')['setting_default'].split(',')
+	order = {i: c for c, i in enumerate([i for i in saved if not i.startswith('-')])}
+	# orders saved before these items existed don't have them. Disabled ones are saved with a '-'
+	for i in ('queue', 'calendar'):
+		if '-%s' % i not in saved: order.setdefault(i, len(order))
 	return order
 
 def rpdb_api_key(media_type):

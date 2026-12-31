@@ -12,7 +12,7 @@ class TVShows:
 	'tmdb_tv_search', 'tmdb_tv_keyword_results', 'tmdb_tv_keyword_results_direct', 'tmdb_anime_year', 'tmdb_anime_decade', 'tmdb_anime_genres',
 	'tmdb_anime_providers')
 	personal = {'in_progress_tvshows': ('modules.watched_status', 'get_in_progress_tvshows'), 'favorites_tvshows': ('modules.favorites', 'get_favorites'),
-	'watched_tvshows': ('modules.watched_status', 'get_watched_items')}
+	'watched_tvshows': ('modules.watched_status', 'get_watched_items'), 'calendar_tvshows': ('modules.episode_calendar', 'tracked_shows')}
 	
 	def __init__(self, params):
 		self.params = params
@@ -140,6 +140,7 @@ class TVShows:
 			cm_append(['personal_manager', ('[B]Personal Lists Manager[/B]', 'RunPlugin(%s)' % personal_manager_params)])
 			if settings.tmdblist_user_active(): cm_append(['tmdb_manager', ('[B]TMDb Lists Manager[/B]', 'RunPlugin(%s)' % tmdb_manager_params)])
 			cm_append(['favorites_manager', ('[B]Favorites Manager[/B]', 'RunPlugin(%s)' % favorites_manager_params)])
+			cm_append(['calendar', self.calendar_action(tmdb_id, title, self.tracked)])
 			if playcount:
 				if self.widget_hide_watched: return
 			elif not unaired:
@@ -195,6 +196,8 @@ class TVShows:
 		self.rpdb_api_key = settings.rpdb_api_key('tvshow')
 		self.all_episodes, self.open_extras = settings.default_all_episodes(), settings.media_open_action('tvshow') == 1
 		self.cm_sort_order = settings.cm_sort_order()
+		from modules.episode_calendar import context_menu_action, tracked_ids
+		self.calendar_action, self.tracked = context_menu_action, tracked_ids()
 		self.is_folder = False if self.open_extras else True
 		self.watched_indicators = settings.watched_indicators()
 		if self.watched_indicators == 0:

@@ -27,7 +27,7 @@ Trakt and Real-Debrid were removed in 1.2.0.
 
 ## Episode calendar
 
-**My Lists > Episode Calendar** shows when episodes of your shows air, with dates from TMDb. Your shows are the ones you have watched and did not hide from progress, and your Fen Light Favorites. Choose the days shown and the order in the **Single Episode Lists** settings.
+**My Lists > Episode Calendar** shows when episodes of the TV shows you track air, with dates from TMDb. It starts empty: choose **Add to Calendar** in the context menu of a TV show, season or episode to track the show, and **Remove from Calendar** to stop. **My Lists > Calendar Shows** lists every show you track, including those without upcoming episodes. The list is kept on the device. Choose the days shown and the order in the **Single Episode Lists** settings.
 
 It's also in the **TV Shows** menu. If you used Fen Light before 1.2.3, choose **Check for New Menu Items** in that menu's context menu to add it.
 

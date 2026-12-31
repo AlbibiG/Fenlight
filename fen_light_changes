@@ -1,8 +1,10 @@
-[COLOR dodgerblue][B]Version 1.2.3~beta1[/B][/COLOR]
-- [FEATURE] Added "Episode Calendar" under My Lists. It shows when episodes of your shows air, with dates from TMDb. Your shows are the ones you have watched and did not hide from progress, and your Fen Light Favorites. The days shown and the order are in the Single Episode Lists settings.
+[COLOR dodgerblue][B]Version 1.2.3~beta2[/B][/COLOR]
+- [FEATURE] Added "Episode Calendar" under My Lists. It shows when episodes of the TV shows you track air, with dates from TMDb. The days shown and the order are in the Single Episode Lists settings.
+- [FEATURE] The calendar only has shows you add yourself and starts empty. Choose "Add to Calendar" or "Remove from Calendar" in the context menu of a TV show, season or episode. "Calendar Shows" under My Lists has every show you track.
 - [FEATURE] The calendar is also in the TV Shows menu. If you used Fen Light before, choose "Check for New Menu Items" in that menu's context menu to add it.
 - [FEATURE] Added a warning before a Premiumize, AllDebrid, Offcloud, EasyDebrid, TorBox or Easynews account expires, 7 days ahead by default. Change it or press "Check Now" in the Accounts settings.
 - [BUG] Fixed episodes sometimes missing from Next Episodes and other episode lists, or showing the wrong watched status, when the watch history is kept on the device.
+- [BUG] Fixed the Context Menu Order setting not opening, and the queue item coming back after disabling it.
 
 [COLOR dodgerblue][B]Version 1.2.2[/B][/COLOR]
 - [FEATURE] Trailers now play in SlyGuy Trailers, so the full YouTube add-on is no longer needed. Fen Light offers to install it, with the SlyGuy Repository that keeps it updated, the first time you play a trailer.

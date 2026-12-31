@@ -349,7 +349,7 @@ def default_settings():
 #==================== Context Menu
 {'setting_id': 'context_menu.order', 'setting_type': 'string',
 'setting_default': 'extras,options,playback_options,browse_set_season,recommended,more_like_this,personal_manager,tmdb_manager,' \
-'favorites_manager,queue,mark_watched,exit,refresh,reload'},
+'favorites_manager,calendar,queue,mark_watched,exit,refresh,reload'},
 #==================== General
 {'setting_id': 'paginate.lists', 'setting_type': 'action', 'setting_default': '0', 'settings_options': {'0': 'Off', '1': 'Within Addon Only', '2': 'Widgets Only', '3': 'Both'}},
 {'setting_id': 'paginate.limit_addon', 'setting_type': 'action', 'setting_default': '20'},
@@ -394,7 +394,6 @@ def default_settings():
 {'setting_id': 'calendar.previous_days', 'setting_type': 'action', 'setting_default': '1', 'min_value': '0', 'max_value': '30'},
 {'setting_id': 'calendar.future_days', 'setting_type': 'action', 'setting_default': '14', 'min_value': '1', 'max_value': '90'},
 {'setting_id': 'calendar.sort_order', 'setting_type': 'action', 'setting_default': '0', 'settings_options': {'0': 'Earliest First', '1': 'Latest First'}},
-{'setting_id': 'calendar.include_favorites', 'setting_type': 'boolean', 'setting_default': 'true'},
 
 
 #=====================================================================================#

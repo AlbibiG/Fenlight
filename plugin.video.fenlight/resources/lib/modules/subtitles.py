@@ -67,7 +67,7 @@ def _use_downloaded(player, language):
 	if not player.imdb_id: return
 	if not os.path.exists(path):
 		content = None
-		for provider_class in _providers(source):
+		for provider_class in providers(source):
 			try:
 				provider = provider_class()
 				results = rank(provider.search(player.imdb_id, season, episode, language), release, player.total_time)
@@ -108,10 +108,13 @@ def notify(language_name, found_by, remaining):
 	elif remaining is not None and remaining < limit:
 		kodi_utils.notification('%s OpenSubtitles download%s left today' % (remaining or 'No', '' if remaining == 1 else 's'), 4000)
 
-def _providers(source):
+def providers(source):
+	"""In the order to use them"""
 	from apis.subtitledb_api import SubtitleDB
 	from apis.opensubtitles_api import OpenSubtitles
-	return {0: (SubtitleDB,), 1: (OpenSubtitles,), 2: (OpenSubtitles, SubtitleDB)}[source]
+	# without an account TheSubtitleDB has nothing to fall back to
+	if source == 3 and not OpenSubtitles().username: return (SubtitleDB,)
+	return {0: (SubtitleDB,), 1: (OpenSubtitles,), 2: (OpenSubtitles, SubtitleDB), 3: (SubtitleDB, OpenSubtitles)}[source]
 
 def _clean(content):
 	"""Text of the subtitle, or None if it isn't one (such as an error page)"""

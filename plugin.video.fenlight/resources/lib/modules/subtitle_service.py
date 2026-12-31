@@ -27,11 +27,12 @@ def run(params, handle):
 
 def _search(params):
 	video = _manual(params['searchstring']) if params['action'] == 'manualsearch' else _playing()
-	providers = [OpenSubtitles, SubtitleDB] if settings.subtitles_source() else [SubtitleDB, OpenSubtitles]
-	if not OpenSubtitles().username: providers.remove(OpenSubtitles)
+	source, has_account = settings.subtitles_source(), bool(OpenSubtitles().username)
+	if source == 1 and not has_account: raise OpenSubtitlesError('Add your OpenSubtitles username and password in the Accounts settings')
+	providers = [i for i in subtitles.providers(source) if i is SubtitleDB or has_account]
 	# TheSubtitleDB only knows IMDb ids
 	if not video['imdb_id']: providers = [i for i in providers if i is OpenSubtitles]
-	if not providers: raise OpenSubtitlesError('Searching by name needs an OpenSubtitles account')
+	if not providers: raise OpenSubtitlesError('TheSubtitleDB can not search by name' if has_account else 'Searching by name needs an OpenSubtitles account')
 	languages = _languages(params)
 	def _find(task):
 		(code, name), provider = task
@@ -45,8 +46,9 @@ def _search(params):
 	errors = [i for i in found if isinstance(i, Exception)]
 	if len(errors) == len(found): raise errors[0]
 	items = []
-	for language in languages:
-		results = [i for (searched, _), result in zip(tasks, found) if searched == language and not isinstance(result, Exception) for i in result]
+	# all of the preferred source first, then the other one
+	for (language, _), results in zip(tasks, found):
+		if isinstance(results, Exception): continue
 		items.extend(_listing(i, language, video['release']) for i in subtitles.rank(results, video['release'], video['total_time']))
 	return items
 

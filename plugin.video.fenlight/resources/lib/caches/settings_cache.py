@@ -106,7 +106,12 @@ def sync_settings(params={}):
 		for k, v  in c_settings: settings_cache.set_memory_cache(k, v)
 	for item in d_settings:
 		setting_id = item['setting_id']
-		if setting_id in currentsettings: continue
+		if setting_id in currentsettings:
+			# the name of the chosen option can be another one since an update
+			name_setting_id, name = '%s_name' % setting_id, item.get('settings_options', {}).get(currentsettings[setting_id])
+			if name and name_setting_id in currentsettings and currentsettings[name_setting_id] != name:
+				insert_list_append((name_setting_id, 'name', item['settings_options'][item['setting_default']], name))
+			continue
 		setting_type = item['setting_type']
 		setting_default = item['setting_default']
 		if setting_type == 'action' and 'settings_options' in item:
@@ -565,8 +570,8 @@ def default_settings():
 'ms': 'Malay', 'ml': 'Malayalam', 'no': 'Norwegian', 'fa': 'Persian', 'pl': 'Polish', 'pt': 'Portuguese', 'pb': 'Portuguese (Brazil)',
 'ro': 'Romanian', 'ru': 'Russian', 'sr': 'Serbian', 'sk': 'Slovak', 'sl': 'Slovenian', 'es': 'Spanish', 'sv': 'Swedish',
 'ta': 'Tamil', 'th': 'Thai', 'tr': 'Turkish', 'uk': 'Ukrainian', 'vi': 'Vietnamese'}},
-{'setting_id': 'subtitles.source', 'setting_type': 'action', 'setting_default': '0',
-'settings_options': {'0': 'TheSubtitleDB', '1': 'OpenSubtitles', '2': 'OpenSubtitles, Then TheSubtitleDB'}},
+{'setting_id': 'subtitles.source', 'setting_type': 'action', 'setting_default': '3',
+'settings_options': {'2': 'Prefer OpenSubtitles', '3': 'Prefer TheSubtitleDB', '1': 'OpenSubtitles Only', '0': 'TheSubtitleDB Only'}},
 {'setting_id': 'subtitles.notification', 'setting_type': 'action', 'setting_default': '0', 'settings_options': {'0': 'Every Time', '1': 'Only When Downloads Are Low'}},
 {'setting_id': 'subtitles.notify_below', 'setting_type': 'action', 'setting_default': '5', 'min_value': '1', 'max_value': '1000'},
 #==================== Playback Utilities

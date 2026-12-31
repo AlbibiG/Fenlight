@@ -167,8 +167,8 @@ def subtitles_notify_below():
 	return int(get_setting('fenlight.subtitles.notify_below', '5'))
 
 def subtitles_source():
-	# 0: TheSubtitleDB, 1: OpenSubtitles, 2: OpenSubtitles and TheSubtitleDB when that finds nothing
-	return int(get_setting('fenlight.subtitles.source', '0'))
+	# 0: only TheSubtitleDB, 1: only OpenSubtitles, 2: OpenSubtitles first, 3: TheSubtitleDB first
+	return int(get_setting('fenlight.subtitles.source', '3'))
 
 def still_watching_limits():
 	# (episodes, minutes) without touching the remote, only one of them is used. 0: never ask

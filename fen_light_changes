@@ -1,5 +1,6 @@
-[COLOR dodgerblue][B]Version 1.2.4~beta1[/B][/COLOR]
-- [FEATURE] Fen Light now works in Kodi's own "Download subtitles" window, so you can choose subtitles yourself. Results come from TheSubtitleDB, and from OpenSubtitles if you added your account. The languages are the ones in Kodi's subtitle settings.
+[COLOR dodgerblue][B]Version 1.2.4~beta2[/B][/COLOR]
+- [FEATURE] Fen Light now works in Kodi's own "Download subtitles" window, so you can choose subtitles yourself. OpenSubtitles needs your account. The languages are the ones in Kodi's subtitle settings.
+- [FEATURE] "Download Subtitles From" can now prefer OpenSubtitles or TheSubtitleDB and fall back to the other, or use only one of them. It applies to Automatic Subtitles and to the "Download subtitles" window, which lists the preferred one first.
 - [FEATURE] Added "Subtitle Notifications" to the Playback settings. Show one for every subtitle, or only when fewer OpenSubtitles downloads are left today than a number you choose.
 - [FEATURE] The subtitle notification now shows how many OpenSubtitles downloads are left today.
 

@@ -43,9 +43,10 @@ Fen Light shows a notification before an enabled debrid or Easynews account expi
 
 - **TheSubtitleDB**, which needs no account
 - **OpenSubtitles**, which needs a free account from [opensubtitles.com](https://www.opensubtitles.com). Enter its username (not the email address) and password in the Accounts settings, then press **Test Account**. Accounts from opensubtitles.org don't work, and each account has a daily download limit.
-- **OpenSubtitles, Then TheSubtitleDB**, which tries the second when the first finds nothing
 
-To choose subtitles yourself, open **Download subtitles** in Kodi's player and select **FenLightAG**. It lists subtitles from TheSubtitleDB, and from OpenSubtitles if you added your account, in the languages set in Kodi's own subtitle settings. It also works for videos from other add-ons, which mostly need the OpenSubtitles account.
+**Download Subtitles From**, in the same settings, chooses which one is preferred. The other is used when that finds nothing. You can also use only one of them.
+
+To choose subtitles yourself, open **Download subtitles** in Kodi's player and select **FenLightAG**. It lists the preferred source first and then the other, in the languages set in Kodi's own subtitle settings. It also works for videos from other add-ons, which mostly need the OpenSubtitles account.
 
 **Subtitle Notifications**, in the Playback settings, can stay quiet until fewer OpenSubtitles downloads are left than a number you choose.
 

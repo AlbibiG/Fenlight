@@ -348,8 +348,8 @@ def default_settings():
 {'setting_id': 'rpdb_enabled', 'setting_type': 'action', 'setting_default': '0', 'settings_options': {'0': 'None', '1': 'Movies', '2': 'TV Shows', '3': 'Both'}},
 #==================== Context Menu
 {'setting_id': 'context_menu.order', 'setting_type': 'string',
-'setting_default': 'extras,options,playback_options,browse_set_season,recommended,more_like_this,personal_manager,tmdb_manager,' \
-'favorites_manager,calendar,queue,mark_watched,exit,refresh,reload'},
+'setting_default': 'extras,options,calendar,playback_options,browse_set_season,recommended,more_like_this,personal_manager,tmdb_manager,' \
+'favorites_manager,queue,mark_watched,exit,refresh,reload'},
 #==================== General
 {'setting_id': 'paginate.lists', 'setting_type': 'action', 'setting_default': '0', 'settings_options': {'0': 'Off', '1': 'Within Addon Only', '2': 'Widgets Only', '3': 'Both'}},
 {'setting_id': 'paginate.limit_addon', 'setting_type': 'action', 'setting_default': '20'},

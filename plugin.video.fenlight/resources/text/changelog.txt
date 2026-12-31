@@ -1,4 +1,4 @@
-﻿[COLOR dodgerblue][B]Version 1.2.3~beta2[/B][/COLOR]
+﻿[COLOR dodgerblue][B]Version 1.2.3~beta3[/B][/COLOR]
 - [FEATURE] Added "Episode Calendar" under My Lists. It shows when episodes of the TV shows you track air, with dates from TMDb. The days shown and the order are in the Single Episode Lists settings.
 - [FEATURE] The calendar only has shows you add yourself and starts empty. Choose "Add to Calendar" or "Remove from Calendar" in the context menu of a TV show, season or episode. "Calendar Shows" under My Lists has every show you track.
 - [FEATURE] The calendar is also in the TV Shows menu. If you used Fen Light before, choose "Check for New Menu Items" in that menu's context menu to add it.

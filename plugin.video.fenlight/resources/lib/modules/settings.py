@@ -396,11 +396,12 @@ def update_branch():
 def cm_sort_order():
 	try: saved = get_setting('fenlight.context_menu.order').split(',')
 	except: saved = default_setting_values('context_menu.order')['setting_default'].split(',')
-	order = {i: c for c, i in enumerate([i for i in saved if not i.startswith('-')])}
+	order = [i for i in saved if not i.startswith('-')]
 	# orders saved before these items existed don't have them. Disabled ones are saved with a '-'
-	for i in ('queue', 'calendar'):
-		if '-%s' % i not in saved: order.setdefault(i, len(order))
-	return order
+	if not {'queue', '-queue'} & set(saved): order.append('queue')
+	# near the top, as some skins only show the first few items without scrolling
+	if not {'calendar', '-calendar'} & set(saved): order.insert(order.index('options') + 1 if 'options' in order else 0, 'calendar')
+	return {i: c for c, i in enumerate(order)}
 
 def rpdb_api_key(media_type):
 	if int(get_setting('fenlight.rpdb_enabled', '0')) not in {'movie': (1, 3), 'tvshow': (2, 3)}[media_type]: return None

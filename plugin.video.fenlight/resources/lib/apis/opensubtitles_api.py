@@ -1,10 +1,12 @@
 # -*- coding: utf-8 -*-
-"""Subtitles from OpenSubtitles.com, with the user's own API key and account. Each download counts towards the account's daily limit"""
+"""Subtitles from OpenSubtitles.com, with the user's own account. Each download counts towards the account's daily limit"""
 import json
 import requests
 from hashlib import sha256
 from caches.settings_cache import get_setting, set_setting
 
+# Fen Light's own key. OpenSubtitles wants one key per app, not one per user
+api_key = 'svefIfXgaG5aowNS6FgTMSww2WWYW0eT'
 default_host, timeout = 'api.opensubtitles.com', 15
 languages = {'pb': 'pt-br', 'pt': 'pt-pt', 'zh': 'zh-cn', 'zt': 'zh-tw'}
 
@@ -15,9 +17,8 @@ class OpenSubtitles:
 	name, max_attempts = 'OpenSubtitles', 1
 
 	def __init__(self):
-		self.api_key, self.username, self.password = [self._setting(i) for i in ('api_key', 'username', 'password')]
-		if not self.api_key: raise OpenSubtitlesError('Add your OpenSubtitles API key in the Accounts settings')
-		self.account = sha256('|'.join((self.api_key, self.username, self.password)).encode('utf-8')).hexdigest()
+		self.username, self.password = self._setting('username'), self._setting('password')
+		self.account = sha256('|'.join((api_key, self.username, self.password)).encode('utf-8')).hexdigest()
 		self.token, self.host = None, default_host
 		try:
 			session = json.loads(self._setting('session'))
@@ -43,7 +44,7 @@ class OpenSubtitles:
 		return results
 
 	def download(self, subtitle_id):
-		if self.username and not self.token: self.login()
+		if not self.token: self.login()
 		link = self._call('POST', 'download', body={'file_id': subtitle_id, 'sub_format': 'srt'}).get('link')
 		if not link: raise OpenSubtitlesError('OpenSubtitles did not give a download link')
 		response = requests.get(link, headers={'User-Agent': self._user_agent()}, timeout=timeout)
@@ -62,7 +63,7 @@ class OpenSubtitles:
 		return self._call('GET', 'infos/user').get('data') or {}
 
 	def _call(self, method, path, params=None, body=None, retry=True):
-		headers = {'Api-Key': self.api_key, 'User-Agent': self._user_agent(), 'Accept': 'application/json'}
+		headers = {'Api-Key': api_key, 'User-Agent': self._user_agent(), 'Accept': 'application/json'}
 		if self.token: headers['Authorization'] = 'Bearer %s' % self.token
 		response = requests.request(method, 'https://%s/api/v1/%s' % (self.host, path), params=params, json=body, headers=headers, timeout=timeout)
 		status = response.status_code
@@ -72,8 +73,14 @@ class OpenSubtitles:
 			self.login()
 			return self._call(method, path, params, body, retry=False)
 		if status == 401: raise OpenSubtitlesError('OpenSubtitles needs a username and password')
-		if status == 403: raise OpenSubtitlesError('OpenSubtitles did not accept the API key')
-		if status == 406: raise OpenSubtitlesError('Your OpenSubtitles daily download limit is reached')
+		if status == 403: raise OpenSubtitlesError('OpenSubtitles refused the request. Check for a Fen Light update')
+		if status == 406:
+			# also used for files that can't be downloaded
+			try: data = response.json()
+			except ValueError: data = {}
+			if 'remaining' in data or any(i in str(data.get('message')).lower() for i in ('quota', 'allowed')):
+				raise OpenSubtitlesError('Your OpenSubtitles daily download limit is reached')
+			raise OpenSubtitlesError('OpenSubtitles could not provide this subtitle')
 		if status == 429: raise OpenSubtitlesError('OpenSubtitles is busy, try again shortly')
 		if status >= 400: raise OpenSubtitlesError('OpenSubtitles error %s' % status)
 		return response.json()

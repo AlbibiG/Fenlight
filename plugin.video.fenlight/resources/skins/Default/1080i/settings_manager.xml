@@ -1243,18 +1243,10 @@
                       </item>
                       <item>
                           <visible>Container(2000).HasFocus(50)</visible>
-                          <property name="setting_label">API Key</property>
-                          <property name="setting_type">numeric</property>
-                          <property name="setting_value">$INFO[Window(10000).Property(fenlight.opensubtitles.api_key)]</property>
-                          <property name="setting_description">Enter your OpenSubtitles.com API key. Log in at opensubtitles.com, open API Consumers in your profile and make a new consumer. It is free</property>
-                          <onclick>RunPlugin(plugin://plugin.video.fenlight/?mode=settings_manager.set_string&amp;setting_id=opensubtitles.api_key)</onclick>
-                      </item>
-                      <item>
-                          <visible>Container(2000).HasFocus(50)</visible>
                           <property name="setting_label">Username</property>
                           <property name="setting_type">numeric</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.opensubtitles.username)]</property>
-                          <property name="setting_description">Enter the username of your OpenSubtitles.com account, not your email address</property>
+                          <property name="setting_description">Enter the username of your free OpenSubtitles.com account, not your email address. Accounts from opensubtitles.org do not work</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight/?mode=settings_manager.set_string&amp;setting_id=opensubtitles.username)</onclick>
                       </item>
                       <item>
@@ -1280,7 +1272,7 @@
                           <property name="setting_label">Test Account...</property>
                           <property name="setting_type">action</property>
                           <property name="setting_value">...</property>
-                          <property name="setting_description">Check that your OpenSubtitles API key, username and password work, and see how many downloads you have left today</property>
+                          <property name="setting_description">Check that your OpenSubtitles username and password work, and see how many downloads you have left today</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight/?mode=opensubtitles_test)</onclick>
                       </item>
         <!-- RPDb -->
@@ -2487,7 +2479,7 @@
                           <property name="setting_label">    - Download From</property>
                           <property name="setting_type">action</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.subtitles.source_name)]</property>
-                          <property name="setting_description">TheSubtitleDB is free and needs no account. OpenSubtitles needs your own account and API key, which you add in the Accounts settings, and has a daily download limit</property>
+                          <property name="setting_description">TheSubtitleDB is free and needs no account. OpenSubtitles needs your own free account, which you add in the Accounts settings, and has a daily download limit</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight/?mode=settings_manager.set_from_list&amp;setting_id=subtitles.source)</onclick>
                       </item>
         <!-- Playback Utilities -->

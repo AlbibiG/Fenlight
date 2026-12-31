@@ -406,7 +406,6 @@ def default_settings():
 #==================== OMDb
 {'setting_id': 'omdb_api', 'setting_type': 'string', 'setting_default': 'empty_setting'},
 #==================== OpenSubtitles
-{'setting_id': 'opensubtitles.api_key', 'setting_type': 'string', 'setting_default': 'empty_setting'},
 {'setting_id': 'opensubtitles.username', 'setting_type': 'string', 'setting_default': 'empty_setting'},
 {'setting_id': 'opensubtitles.password', 'setting_type': 'string', 'setting_default': 'empty_setting'},
 {'setting_id': 'opensubtitles.session', 'setting_type': 'string', 'setting_default': 'empty_setting'},

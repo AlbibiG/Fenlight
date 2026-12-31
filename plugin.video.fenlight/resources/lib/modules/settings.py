@@ -368,6 +368,19 @@ def nextep_airing_today():
 def nextep_include_unaired():
 	return get_setting('fenlight.nextep.include_unaired', 'false') == 'true'
 
+def calendar_days():
+	return int(get_setting('fenlight.calendar.previous_days', '1')), int(get_setting('fenlight.calendar.future_days', '14'))
+
+def calendar_latest_first():
+	return get_setting('fenlight.calendar.sort_order', '0') == '1'
+
+def calendar_include_favorites():
+	return get_setting('fenlight.calendar.include_favorites', 'true') == 'true'
+
+def account_expiry_days():
+	# 0: never warn
+	return int(get_setting('fenlight.account_expiry_days', '7'))
+
 def nextep_sort_key():
 	return {0: 'last_played', 1: 'first_aired', 2: 'name'}[int(get_setting('fenlight.nextep.sort_type', '0'))]
 

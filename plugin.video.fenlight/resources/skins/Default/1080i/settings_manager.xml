@@ -1126,6 +1126,45 @@
                           <property name="setting_description">Enable this to include unaired episodes within Next Episodes. They will show with a RED highlight and become visible within 7 days of their airdate</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight/?mode=settings_manager.set_boolean&amp;setting_id=nextep.include_unaired)</onclick>
                       </item>
+        <!-- Episode Calendar -->
+                      <item>
+                          <visible>Container(2000).HasFocus(40)</visible>
+                          <property name="setting_label">Episode Calendar</property>
+                          <property name="setting_type">separator</property>
+                          <onclick>noop</onclick>
+                      </item>
+                      <item>
+                          <visible>Container(2000).HasFocus(40)</visible>
+                          <property name="setting_label">Days Ahead</property>
+                          <property name="setting_type">numeric</property>
+                          <property name="setting_value">$INFO[Window(10000).Property(fenlight.calendar.future_days)]</property>
+                          <property name="setting_description">Choose how many days ahead the Episode Calendar shows. TMDb often has dates for only a few weeks</property>
+                          <onclick>RunPlugin(plugin://plugin.video.fenlight/?mode=settings_manager.set_numeric&amp;setting_id=calendar.future_days)</onclick>
+                      </item>
+                      <item>
+                          <visible>Container(2000).HasFocus(40)</visible>
+                          <property name="setting_label">Days Back</property>
+                          <property name="setting_type">numeric</property>
+                          <property name="setting_value">$INFO[Window(10000).Property(fenlight.calendar.previous_days)]</property>
+                          <property name="setting_description">Choose how many days of episodes that already aired the Episode Calendar shows. Set to 0 to start at today</property>
+                          <onclick>RunPlugin(plugin://plugin.video.fenlight/?mode=settings_manager.set_numeric&amp;setting_id=calendar.previous_days)</onclick>
+                      </item>
+                      <item>
+                          <visible>Container(2000).HasFocus(40)</visible>
+                          <property name="setting_label">Sort Order</property>
+                          <property name="setting_type">action</property>
+                          <property name="setting_value">$INFO[Window(10000).Property(fenlight.calendar.sort_order_name)]</property>
+                          <property name="setting_description">Choose whether the Episode Calendar starts with the earliest or the latest episode</property>
+                          <onclick>RunPlugin(plugin://plugin.video.fenlight/?mode=settings_manager.set_from_list&amp;setting_id=calendar.sort_order)</onclick>
+                      </item>
+                      <item>
+                          <visible>Container(2000).HasFocus(40)</visible>
+                          <property name="setting_label">Include Fen Light Favorites</property>
+                          <property name="setting_type">boolean</property>
+                          <property name="setting_value">$INFO[Window(10000).Property(fenlight.calendar.include_favorites)]</property>
+                          <property name="setting_description">The Episode Calendar shows TV shows you have watched and did not hide from progress. Enable this to add the TV shows in your Fen Light Favorites</property>
+                          <onclick>RunPlugin(plugin://plugin.video.fenlight/?mode=settings_manager.set_boolean&amp;setting_id=calendar.include_favorites)</onclick>
+                      </item>
 <!-- ACCOUNTS 50 -->
         <!-- External Scrapers -->
                       <item>
@@ -1289,6 +1328,29 @@
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.rpdb_api)]</property>
                           <property name="setting_description">Enter here your RPDb API key. This will allow you to utilize posters that include built in ratings information when available</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight/?mode=settings_manager.set_string&amp;setting_id=rpdb_api)</onclick>
+                      </item>
+        <!-- Account Expiry -->
+                      <item>
+                          <visible>Container(2000).HasFocus(50)</visible>
+                          <property name="setting_label">Account Expiry</property>
+                          <property name="setting_type">separator</property>
+                          <onclick>noop</onclick>
+                      </item>
+                      <item>
+                          <visible>Container(2000).HasFocus(50)</visible>
+                          <property name="setting_label">Warn Before Accounts Expire (Days)</property>
+                          <property name="setting_type">numeric</property>
+                          <property name="setting_value">$INFO[Window(10000).Property(fenlight.account_expiry_days)]</property>
+                          <property name="setting_description">Show a notification this many days before an enabled debrid or Easynews account runs out, and a few more as the day gets closer. Accounts that renew by themselves are included, as Fen Light cannot tell. Set to 0 to never warn</property>
+                          <onclick>RunPlugin(plugin://plugin.video.fenlight/?mode=settings_manager.set_numeric&amp;setting_id=account_expiry_days)</onclick>
+                      </item>
+                      <item>
+                          <visible>Container(2000).HasFocus(50)</visible>
+                          <property name="setting_label">Check Now...</property>
+                          <property name="setting_type">action</property>
+                          <property name="setting_value">...</property>
+                          <property name="setting_description">See when each of your enabled debrid and Easynews accounts expires</property>
+                          <onclick>RunPlugin(plugin://plugin.video.fenlight/?mode=account_expiry)</onclick>
                       </item>
         <!-- Premiumize -->
                       <item>

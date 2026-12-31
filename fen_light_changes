@@ -1,3 +1,8 @@
+[COLOR dodgerblue][B]Version 1.2.2~beta1[/B][/COLOR]
+- [FEATURE] Trailers no longer need the YouTube add-on to be set up first. Kodi offers to install it the first time you play a trailer, or to enable it if it is disabled.
+- [FEATURE] The Videos row in Extras now always shows when there are trailers, also without the YouTube add-on.
+- [BUG] Fixed Extras getting stuck when a trailer could not be played or a title has no trailer.
+
 [COLOR dodgerblue][B]Version 1.2.1[/B][/COLOR]
 - [FEATURE] Added "Automatic Subtitles" for movies and episodes, off by default. Choose Always, or only when the audio is in another language. Subtitles inside the video are used when it has your language, otherwise the best match for your release is downloaded.
 - [FEATURE] Subtitles can be downloaded from TheSubtitleDB, which needs no account, from OpenSubtitles, or from OpenSubtitles first and then TheSubtitleDB.

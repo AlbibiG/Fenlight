@@ -213,6 +213,20 @@ def addon_installed(addon_id):
 def addon_enabled(addon_id):
 	return get_visibility('System.AddonIsEnabled(%s)' % addon_id)
 
+def youtube_ready():
+	"""Trailers play in Kodi's YouTube add-on. Offers to install or enable it when needed"""
+	youtube = 'plugin.video.youtube'
+	if not addon_installed(youtube):
+		# Kodi asks first, and this returns once it is installed or declined
+		execute_builtin('InstallAddon(%s)' % youtube, True)
+	elif not addon_enabled(youtube):
+		if not confirm_dialog(text='Trailers need the YouTube add-on, which is disabled.[CR]Enable it now?', ok_label='Yes', cancel_label='No'): return False
+		get_jsonrpc({'jsonrpc': '2.0', 'id': 1, 'method': 'Addons.SetAddonEnabled', 'params': {'addonid': youtube, 'enabled': True}})
+		sleep(500)
+	if addon_installed(youtube) and addon_enabled(youtube): return True
+	notification('Install the YouTube add-on to watch trailers', 4000)
+	return False
+
 def container_content():
 	return get_infolabel('Container.Content')
 
